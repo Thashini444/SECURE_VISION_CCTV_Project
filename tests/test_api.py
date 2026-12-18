@@ -345,7 +345,9 @@ class ServerLimitTests(unittest.TestCase):
             holder.sendall(b"GET /api/v1/cameras HTTP/1.1\r\nHost: 127.0.0.1\r\n")  # occupies the only slot
             time.sleep(0.2)
             conn = socket.create_connection((host, port), timeout=5)
-            conn.sendall(b"GET /x HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+            # The saturated server answers 503 immediately, without reading the request. Do not send one first:
+            # if the server closes with unread request bytes, Windows resets the connection (WinError 10053)
+            # and discards the 503 before the client can read it, which made this test flaky.
             reply = conn.recv(1024)
             conn.close()
         finally:
