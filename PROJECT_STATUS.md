@@ -7,6 +7,9 @@ Last updated: 2026-12-18 (Phase 02 — Secure Camera Connectivity, offline devel
 - `src/securevision/credentials.py` was previously excluded by the `credentials*` pattern in `.gitignore`. A narrow exception (`!src/securevision/credentials.py`) now tracks it. Other credential-named files stay ignored.
 - Verified in a **fresh clone** of the GitHub repository: the file exists, `securevision.credentials` imports, the full suite passes (218 tests, OK, 4 skipped), and a secret scan found only dummy test values and documentation comments.
 
+## Phase 03 Local login page and read-only dashboard (branch `claude/phase-03-local-ui`, **uncommitted, awaiting review**)
+Optional loopback UI on port 8444, disabled by default (`[ui] enabled`). Sign-in with an existing API token, in-memory sessions (15 min idle, 8 h absolute), read-only dashboard, strict CSP. See `docs/UI_DASHBOARD.md` and D-039 to D-043. 449 tests on Python 3.13.15 and 3.14.7, `OK (skipped=7)`; doctor 12/12. Manual Windows browser check done on 2026-12-18: login, dashboard, logout, generic error, and cookie flags (`HttpOnly`, `SameSite=Strict`, `Path=/`) PASS. Still pending: CSP and security headers in the browser, storage contents confirmation, live revocation and UI-disabled in a browser. Real 15-minute and 8-hour expiry are unit-test only. One security-handling incident (screenshot exposed a temporary session value; token revoked, runtime stopped, test data removed; see `docs/UI_DASHBOARD.md`). No TLS; not production authentication.
+
 ## Phase 02B Integrated Runtime (branch `claude/phase-02b-runtime`, **uncommitted, awaiting review**)
 Built on the `430ee15` baseline. `main` is unchanged.
 - SQLite persistence (events, health, token metadata, lifecycle records) with migrations, append-only triggers and fail-closed opening (`db.py`).

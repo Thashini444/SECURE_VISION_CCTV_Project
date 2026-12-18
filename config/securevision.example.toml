@@ -66,6 +66,16 @@ max_failures = 5
 failure_window_seconds = 300.0
 cooldown_seconds = 300.0
 
+[ui]
+# Local operator console (login page and read-only dashboard). DISABLED by default.
+# It binds to the same loopback address as the API on its own port, over plain HTTP (no TLS).
+# Sign-in uses an API token from `python -m securevision token create ...`. Admin actions stay CLI-only.
+enabled = false
+listen_port = 8444
+session_idle_minutes = 15
+session_absolute_hours = 8
+max_sessions = 8
+
 [runtime]
 # Holds runtime.json (pid, API address) and the stop request file.
 state_dir = "data/run"

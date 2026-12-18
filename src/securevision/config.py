@@ -109,6 +109,17 @@ class RuntimeConfig:
 
 
 @dataclass(frozen=True)
+class UiConfig:
+    """Local operator UI. Disabled by default. Always bound to the API's loopback host; there is no host setting."""
+
+    enabled: bool = False
+    listen_port: int = 8444
+    session_idle_minutes: int = 15
+    session_absolute_hours: int = 8
+    max_sessions: int = 8
+
+
+@dataclass(frozen=True)
 class AppConfig:
     server: ServerConfig = field(default_factory=ServerConfig)
     storage: StorageConfig = field(default_factory=StorageConfig)
@@ -118,9 +129,10 @@ class AppConfig:
     database: DatabaseConfig = field(default_factory=DatabaseConfig)
     auth: AuthConfig = field(default_factory=AuthConfig)
     runtime: RuntimeConfig = field(default_factory=RuntimeConfig)
+    ui: UiConfig = field(default_factory=UiConfig)
 
 
-_KNOWN_SECTIONS = {"server", "storage", "notifications", "cameras", "health", "database", "auth", "runtime"}
+_KNOWN_SECTIONS = {"server", "storage", "notifications", "cameras", "health", "database", "auth", "runtime", "ui"}
 _KNOWN_KEYS = {
     "server": {"listen_host", "listen_port", "allow_lan_bind"},
     "storage": {"recordings_dir", "logs_dir", "retention_days", "cloud_storage_enabled"},
@@ -139,6 +151,7 @@ _KNOWN_KEYS = {
     "database": {"path", "event_integrity", "hmac_key_path"},
     "auth": {"token_lifetime_days", "max_failures", "failure_window_seconds", "cooldown_seconds"},
     "runtime": {"state_dir"},
+    "ui": {"enabled", "listen_port", "session_idle_minutes", "session_absolute_hours", "max_sessions"},
 }
 
 
@@ -327,6 +340,27 @@ def _validate_runtime(raw: Mapping[str, Any]) -> RuntimeConfig:
     return RuntimeConfig(state_dir=Path(value))
 
 
+def _validate_ui(raw: Mapping[str, Any], api_port: int) -> UiConfig:
+    enabled = raw.get("enabled", False)
+    if not isinstance(enabled, bool):
+        raise ConfigError("ui.enabled must be true or false.")
+
+    def whole(key: str, default: int, low: int, high: int) -> int:
+        value = raw.get(key, default)
+        if isinstance(value, bool) or not isinstance(value, int) or not (low <= value <= high):
+            raise ConfigError(f"ui.{key} must be an integer from {low} to {high}.")
+        return value
+
+    port = whole("listen_port", 8444, 1024, 65535)
+    idle = whole("session_idle_minutes", 15, 1, 120)
+    absolute = whole("session_absolute_hours", 8, 1, 24)
+    if idle > absolute * 60:
+        raise ConfigError("ui.session_idle_minutes must not exceed ui.session_absolute_hours.")
+    if enabled and port == api_port:
+        raise ConfigError("ui.listen_port must differ from server.listen_port.")
+    return UiConfig(enabled, port, idle, absolute, whole("max_sessions", 8, 1, 64))
+
+
 def parse_config(data: Mapping[str, Any]) -> AppConfig:
     """Validate a parsed TOML mapping and return an immutable AppConfig."""
     unknown_sections = set(data) - _KNOWN_SECTIONS
@@ -384,6 +418,7 @@ def parse_config(data: Mapping[str, Any]) -> AppConfig:
         database=_validate_database(sections["database"]),
         auth=_validate_auth(sections["auth"]),
         runtime=_validate_runtime(sections["runtime"]),
+        ui=_validate_ui(sections["ui"], server.listen_port),
     )
 
 

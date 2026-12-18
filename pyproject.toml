@@ -12,5 +12,8 @@ dependencies = []   # Phase 01: standard library only. Dependencies are added pe
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+securevision = ["ui_static/*.html", "ui_static/*.js", "ui_static/*.css"]
+
 [tool.unittest]
 # Run with: python -m unittest discover -s tests -t . -v

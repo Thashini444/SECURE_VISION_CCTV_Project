@@ -174,3 +174,13 @@ Existing 218 tests: unchanged (no test file modified). `health.py` gained an opt
 
 ### Still not verified
 NTFS ACLs on the database and key files; service-account operation; a second Windows user reading the key; Python 3.11 on Windows; anything involving a real camera or the network beyond loopback.
+
+### Phase 03 local UI (branch `claude/phase-03-local-ui`, 2026-12-18, Windows 11)
+New: `test_sessions.py` (12), `test_ui.py` (45), `test_ui_static.py` (14), `test_ui_runtime.py` (19). Full suite: 449 tests, Python 3.14.7 and 3.13.15 both `OK (skipped=7)`. `test_ui` repeated 12+ times without failure. Two `test_ui` tests that send deliberately malformed framing accept a 400/413 or a connection reset (Windows RST behaviour) and assert no session was created. Doctor 12/12 (new `ui_config`). Not verified: a real browser (cookie flags, CSP console, idle/absolute expiry by clock), DPAPI was not re-run for this phase.
+
+### Phase 03 manual browser verification (2026-12-18, Windows 11, operator-performed)
+Throwaway config and data directory; loopback, plain HTTP; no physical camera or external network; no production token or database.
+- **PASS:** login, read-only dashboard, logout with expired-session redirect, generic error for an invalid token, `document.cookie` not exposing `sv_session`, `HttpOnly`, `SameSite=Strict`. `Path=/` confirmed. `Secure=false` is expected over plain HTTP.
+- **Not reported / pending:** Local and Session Storage contents (inspected, result not reported to the assistant, so not recorded as PASS); CSP and security headers in the browser; console CSP violations; revocation with a live session; UI-disabled behavior in a browser. The last two are covered by unit tests only.
+- **Unit-test only:** real 15-minute idle and 8-hour absolute expiry were not waited for.
+- **Incident:** a screenshot exposed the temporary `sv_session` value. The temporary token was revoked, the runtime stopped, and the temporary config and data directory removed. The session must not be reused. See `docs/UI_DASHBOARD.md`. No values are recorded.

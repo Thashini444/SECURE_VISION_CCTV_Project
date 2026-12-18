@@ -49,3 +49,10 @@ python -m securevision stop
 - Do not copy, delete or replace `event_hmac_key.dpapi`: the event chain depends on it, and `run` refuses to start without it.
 - Restrict `data\` to your account with NTFS permissions yourself; the software does not set Windows ACLs yet.
 - Cameras are checked by TCP reachability only. No RTSP, ONVIF or credentials are sent, so no camera shows as operational.
+
+## Phase 03 local UI (branch `claude/phase-03-local-ui`; loopback only, off by default)
+1. In your config add `[ui]` with `enabled = true` (default port 8444; it must differ from the API port).
+2. `python -m securevision init`, then `python -m securevision run`.
+3. `python -m securevision token create <name>` and copy the token (shown once).
+4. Open `http://127.0.0.1:8444/login` and paste the token. Sessions end after 15 idle minutes or 8 hours, and on runtime restart.
+There is no TLS. See `docs/UI_DASHBOARD.md` for limits and the manual browser check, which has not yet been performed.
