@@ -38,7 +38,7 @@ from .events import Category, Classification, SecurityEvent, Severity, Source, n
 
 log = logging.getLogger("securevision.auth")
 
-ALLOWED_SCOPES = frozenset({"cameras:read", "health:read", "events:read"})
+ALLOWED_SCOPES = frozenset({"cameras:read", "health:read", "events:read", "status:read"})
 TOKEN_PREFIX = "svt_"
 _TOKEN_RE = re.compile(r"^svt_([0-9a-f]{12})_[A-Za-z0-9_-]{16,100}$")
 _TOKEN_ID_RE = re.compile(r"^[0-9a-f]{12}$")
@@ -158,7 +158,38 @@ class TokenService:
             log.error("Authentication backend failure; request denied.")
             return None
 
+    def authenticate_with_id(self, token: str) -> tuple[str, Principal] | None:
+        """Like ``authenticate`` but also returns the token id (used to bind and re-check UI sessions)."""
+        try:
+            return self._authenticate_full(token)
+        except Exception:
+            log.error("Authentication backend failure; request denied.")
+            return None
+
+    def lookup_active(self, token_id: str) -> Principal | None:
+        """Principal for a token id if that token is still active (not revoked, not expired). No secret involved.
+
+        Used on every UI request so that revocation and expiry end sessions immediately. Fails closed.
+        """
+        try:
+            if not isinstance(token_id, str) or not _TOKEN_ID_RE.fullmatch(token_id):
+                return None
+            rows = self._db.query("SELECT name, scopes, expires_utc, revoked_utc FROM auth_tokens WHERE token_id = ?", (token_id,))
+            if not rows:
+                return None
+            name, scopes, expires, revoked = rows[0]
+            if revoked or datetime.fromisoformat(expires) <= self._clock():
+                return None
+            return Principal(name=name, scopes=frozenset(scopes.split(",")))
+        except Exception:
+            log.error("Token lookup failure; session denied.")
+            return None
+
     def _authenticate(self, token: str) -> Principal | None:
+        result = self._authenticate_full(token)
+        return None if result is None else result[1]
+
+    def _authenticate_full(self, token: str) -> tuple[str, Principal] | None:
         if not isinstance(token, str) or len(token) > _MAX_TOKEN_LENGTH:
             self._note_unknown("malformed")
             return None
@@ -201,7 +232,7 @@ class TokenService:
                 self._db.execute("UPDATE auth_tokens SET last_used_utc = ? WHERE token_id = ?", (_iso(now), token_id))
             except DatabaseError:
                 log.error("Token last-used time could not be recorded.")
-        return Principal(name=name, scopes=frozenset(scopes.split(",")))
+        return token_id, Principal(name=name, scopes=frozenset(scopes.split(",")))
 
     # ------------------------------------------------------------------ failures and audit
     def _fail(self, token_id: str, reason: str) -> None:

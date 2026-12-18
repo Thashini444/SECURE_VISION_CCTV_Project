@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>SecureVision - Sign in</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="login-card">
+    <h1>SecureVision</h1>
+    <p class="muted">Local operator console</p>
+
+    <p id="notice" class="notice" role="status" hidden></p>
+
+    <form id="login-form" autocomplete="off">
+      <label for="token-input">Access token</label>
+      <input id="token-input" name="access-token" type="password" autocomplete="off" spellcheck="false"
+             autocapitalize="off" maxlength="128" required>
+      <p class="hint">Create one on this computer with <span class="mono">python -m securevision token create &lt;name&gt;</span>.
+        Do not let your browser or a password manager save it.</p>
+      <button id="submit" type="submit">Sign in</button>
+      <p id="error" class="error" role="alert" hidden></p>
+    </form>
+
+    <aside class="banner" aria-label="Security notice">
+      Local only: this page is served over plain HTTP on this computer's loopback address, without TLS.
+      Cameras are checked by TCP reachability only. No camera is verified operational. This console is read-only.
+    </aside>
+  </main>
+  <script src="/static/login.js"></script>
+</body>
+</html>

@@ -19,4 +19,4 @@ PYTHONPATH=src python3 -m securevision doctor
 ```
 
 ## Documentation
-Start with `AI_HANDOVER.md`. Then `ARCHITECTURE.md`, `SECURITY_REQUIREMENTS.md`, `DEVELOPMENT_ROADMAP.md`, `TEST_REGISTER.md`, `DECISION_LOG.md`. Windows setup: `docs/WINDOWS_SETUP.md`.
+Start with `AI_HANDOVER.md`. Then `ARCHITECTURE.md`, `SECURITY_REQUIREMENTS.md`, `DEVELOPMENT_ROADMAP.md`, `TEST_REGISTER.md`, `DECISION_LOG.md`. Windows setup: `docs/WINDOWS_SETUP.md`. Local UI: `docs/UI_DASHBOARD.md`.

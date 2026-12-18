@@ -25,12 +25,13 @@ import logging
 import os
 import tempfile
 import threading
+import time
 from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from .api import ApiServer
+from .api import ApiApp, ApiServer, UnconfiguredAuthProvider
 from .auth import TokenService
 from .cameras import CameraRegistry, RegistryError, utc_now
 from .config import AppConfig
@@ -43,6 +44,8 @@ from .health import CameraHealthMonitor, HealthMonitorService
 from .healthdb import HealthStoreError, SqliteHealthStore
 from .keystore import IntegrityKeyError, load_key
 from .paths import PathSafetyError, ensure_private_dir, resolve_within
+from .sessions import SessionStore
+from .ui import UiApp, UiError, UiServer
 
 log = logging.getLogger("securevision.runtime")
 
@@ -62,6 +65,7 @@ class RuntimeStatus:
     api_host: str | None = None
     api_port: int | None = None
     phase: str | None = None
+    ui_port: int | None = None
 
 
 # ---------------------------------------------------------------------- process helpers
@@ -101,7 +105,7 @@ def read_status(state_dir: Path, alive: Callable[[int], bool] = pid_alive) -> Ru
     except (OSError, ValueError, KeyError, TypeError):
         return RuntimeStatus("stale")
     state = "running" if alive(pid) else "stale"
-    return RuntimeStatus(state, pid, data.get("started_utc"), data.get("api_host"), data.get("api_port"), data.get("phase"))
+    return RuntimeStatus(state, pid, data.get("started_utc"), data.get("api_host"), data.get("api_port"), data.get("phase"), data.get("ui_port"))
 
 
 def request_stop(state_dir: Path) -> None:
@@ -150,6 +154,8 @@ class Runtime:
         self._stale_replaced = False
         self._lifecycle: LifecycleLog | None = None
         self._api: ApiServer | None = None
+        self._ui: UiServer | None = None
+        self._verification: dict[str, object] = {}
         self.events: SqliteEventStore | None = None
         self.tokens: TokenService | None = None
         self.monitor: CameraHealthMonitor | None = None
@@ -161,6 +167,10 @@ class Runtime:
             raise RuntimeFailure("The runtime is not running.")
         return self._api.address
 
+    @property
+    def ui_address(self) -> tuple[str, int] | None:
+        return None if self._ui is None else self._ui.address
+
     def start(self) -> None:
         if self._started:
             raise RuntimeFailure("The runtime is already started.")
@@ -170,10 +180,11 @@ class Runtime:
         except BaseException as exc:
             stack.close()  # unwind in reverse order
             self._api = None
+            self._ui = None
             if isinstance(exc, RuntimeFailure):
                 raise
             if isinstance(exc, (DatabaseError, EventIntegrityError, IntegrityKeyError, HealthStoreError, RegistryError,
-                                CredentialUnavailable, PathSafetyError, OSError)):
+                                CredentialUnavailable, PathSafetyError, UiError, OSError)):
                 raise RuntimeFailure(f"Startup refused: {exc}") from None
             raise
         self._stack = stack
@@ -188,6 +199,7 @@ class Runtime:
             stack.close()
         finally:
             self._api = None
+            self._ui = None
 
     def run_until_stopped(self, stop_event: threading.Event, poll_seconds: float = 0.5) -> str:
         """Block until ``stop_event`` is set or a stop request file appears. Returns the reason."""
@@ -231,6 +243,8 @@ class Runtime:
             raise RuntimeFailure(f"Event chain verification failed ({verdict.detail}); refusing to start. Run 'events verify'.")
         self.events = events
         self._lifecycle = LifecycleLog(db)
+        self._verification = {"ok": True, "checked": verdict.checked, "mode": verdict.mode, "verified_utc": utc_now()}
+        started_mono = time.monotonic()
 
         registry = CameraRegistry.load(registry_path, cfg.cameras.allowed_networks)
         credentials = self._credentials
@@ -259,11 +273,41 @@ class Runtime:
         stack.callback(service.stop)
         self._api = api
 
+        ui_port = 0
+        if cfg.ui.enabled:
+            lifecycle = self._lifecycle
+
+            def status() -> dict[str, object]:
+                counts: dict[str, int] = {}
+                for camera in registry.list():
+                    counts[camera.health] = counts.get(camera.health, 0) + 1
+                return {
+                    "runtime": {"started_utc": self._started_utc, "uptime_seconds": int(time.monotonic() - started_mono)},
+                    "cameras": {"total": len(registry), "by_health": counts, "operational": counts.get("online", 0)},
+                    "events": {"count": events.count(), "chain_mode": events.mode, "last_verification": dict(self._verification)},
+                    "transport": "tcp_reachability_only",
+                    "authentication": "token_over_loopback_http_no_tls",
+                }
+
+            sessions = SessionStore(cfg.ui.session_idle_minutes * 60, cfg.ui.session_absolute_hours * 3600, cfg.ui.max_sessions)
+            ui_app = UiApp(tokens, sessions, ApiApp(UnconfiguredAuthProvider(), data), status,
+                           cookie_max_age=cfg.ui.session_absolute_hours * 3600,
+                           audit=lambda kind, subject, detail: lifecycle.append(kind, subject, detail))
+            try:
+                ui = UiServer(host, cfg.ui.listen_port, ui_app)
+            except OSError:
+                raise RuntimeFailure("The UI could not bind its loopback port (already in use?).") from None
+            ui.start()
+            stack.callback(ui.stop)
+            self._ui = ui
+            ui_port = ui.address[1]
+
         bound_host, bound_port = api.address
-        self._write_phase(state_dir, "running", bound_host, bound_port)
-        self._lifecycle.append("runtime_started", "controller", f"pid={self._pid} api={bound_host}:{bound_port} cameras={len(registry)} restored={restored}")
+        self._write_phase(state_dir, "running", bound_host, bound_port, ui_port)
+        self._lifecycle.append("runtime_started", "controller", f"pid={self._pid} api={bound_host}:{bound_port} ui={ui_port or 'off'} cameras={len(registry)} restored={restored}")
         stack.callback(self._record_stopped)
-        log.info("Runtime started: API on %s:%s, %d camera(s), TCP reachability only.", bound_host, bound_port, len(registry))
+        log.info("Runtime started: API on %s:%s, UI %s, %d camera(s), TCP reachability only.", bound_host, bound_port,
+                 ui_port or "off", len(registry))
 
     def _record_stopped(self) -> None:
         # Runs first on unwind (registered last) while the database is still open.
@@ -299,8 +343,9 @@ class Runtime:
         stack.callback(self._release_instance, state_dir)
         self._stale_replaced = stale
 
-    def _write_phase(self, state_dir: Path, phase: str, host: str, port: int) -> None:
-        _write_state(state_dir / STATE_FILE, {"pid": self._pid, "started_utc": self._started_utc, "phase": phase, "api_host": host, "api_port": port})
+    def _write_phase(self, state_dir: Path, phase: str, host: str, port: int, ui_port: int = 0) -> None:
+        _write_state(state_dir / STATE_FILE, {"pid": self._pid, "started_utc": self._started_utc, "phase": phase,
+                                              "api_host": host, "api_port": port, "ui_port": ui_port})
         if self._stale_replaced and self._lifecycle is not None:
             self._lifecycle.append("stale_runtime_replaced", "controller", "previous runtime.json was stale")
 

@@ -29,6 +29,10 @@ Also verified on `/usr/bin/python3.11` (Linux). On Windows (PowerShell), **run a
 - **Not verified:** DPAPI itself; NTFS junctions, ACLs and firewall scope; Python 3.11 on Windows; real CCTV hardware (untested); router, firewall and VLAN.
 - **Not authorised:** connecting to physical cameras, scanning, router or firewall changes, enabling internet connectivity, external services, notifications.
 
+## Phase 03 (branch `claude/phase-03-local-ui`, uncommitted until the owner reviews the diff)
+Local UI: `sessions.py` (in-memory `SessionStore`), `ui.py` (`UiApp`, `UiServer`, separate loopback listener reusing `ApiApp.route()`), `ui_static/` (HTML, CSS, plain JS), `[ui]` config, `ui_config` doctor check, `status:read` scope. Decisions D-039 to D-043; details in `docs/UI_DASHBOARD.md`. Do not loosen the token API's browser refusal. Never use `innerHTML` or web storage in `ui_static`. On Windows, drain small unread POST bodies before closing or the client sees a reset.
+Manual browser verification is partly done (results and pending items in `docs/UI_DASHBOARD.md` and `TEST_REGISTER.md`). Do not mark CSP/header, storage, live-revocation or UI-disabled browser checks as passed until the operator reports them. A temporary session value was once exposed in a screenshot and handled (revoked, stopped, removed); never record cookie, token or token-id values.
+
 ## Phase 02B (branch `claude/phase-02b-runtime`, uncommitted until the owner reviews the diff)
 Owner decisions (DECISION_LOG D-034 to D-038): hash chain with optional DPAPI HMAC key; registry stays JSON; per-token rate limiting only (no IP lockout); TCP reachability only.
 - `db.py` SQLite layer (parameterised SQL only, fail closed, append-only triggers). `keystore.py` DPAPI key. `eventdb.py` chained event store, `LifecycleLog`, JSONL import. `healthdb.py` health persistence. `auth.py` `TokenService` (an `AuthProvider`). `runtime.py` composition, startup unwind, single instance. `commands.py` CLI handlers.

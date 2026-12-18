@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>SecureVision - Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>SecureVision</h1>
+    <div class="session">
+      <span id="principal" class="muted"></span>
+      <span id="countdown" class="muted" title="Idle and absolute session time remaining"></span>
+      <button id="logout" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <aside class="banner" aria-label="Security notice">
+    Local only: served over plain HTTP on this computer's loopback address, without TLS. Cameras are checked by TCP
+    reachability only, so no camera is verified operational. This console is read-only; administration is done with the
+    command line.
+  </aside>
+
+  <p id="message" class="notice" role="status" hidden></p>
+
+  <main class="grid">
+    <section id="status-panel" aria-labelledby="status-title">
+      <h2 id="status-title">System</h2>
+      <div id="status-body" class="muted">Loading...</div>
+    </section>
+
+    <section id="cameras-panel" aria-labelledby="cameras-title">
+      <h2 id="cameras-title">Cameras</h2>
+      <div id="cameras-body" class="muted">Loading...</div>
+      <div id="health-body" class="detail" hidden></div>
+    </section>
+
+    <section id="events-panel" class="wide" aria-labelledby="events-title">
+      <h2 id="events-title">Events</h2>
+      <div class="toolbar">
+        <label for="severity-filter">Severity</label>
+        <select id="severity-filter">
+          <option value="all">All</option>
+          <option value="critical">Critical</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+          <option value="info">Info</option>
+        </select>
+        <span id="refreshed" class="muted"></span>
+      </div>
+      <div id="events-body" class="muted">Loading...</div>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

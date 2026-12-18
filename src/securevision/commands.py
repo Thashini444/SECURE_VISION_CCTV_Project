@@ -177,6 +177,7 @@ def cmd_status(ctx: Context) -> int:
     status = read_status(ctx.path(config.runtime.state_dir))
     if status.state == "running":
         ctx.say(f"Runtime: running (pid {status.pid}, started {status.started_utc}, API {status.api_host}:{status.api_port}, phase {status.phase})")
+        ctx.say(f"Local UI: http://{status.api_host}:{status.ui_port}/login (loopback only, no TLS)" if status.ui_port else "Local UI: off")
     elif status.state == "stale":
         ctx.say("Runtime: not running (stale state file left by an earlier run)")
     else:
@@ -201,6 +202,7 @@ def cmd_status(ctx: Context) -> int:
             db.close()
     ctx.say("Camera connectivity: TCP reachability only; RTSP/ONVIF are not implemented, so no camera is reported operational.")
     ctx.say("API authentication: database tokens over loopback HTTP without TLS; not production authentication.")
+    ctx.say(f"UI setting: {'enabled' if config.ui.enabled else 'disabled'} (port {config.ui.listen_port}; set [ui] enabled = true to turn it on).")
     return EXIT_OK if status.state == "running" else EXIT_NOT_RUNNING
 
 

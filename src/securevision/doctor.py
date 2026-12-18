@@ -86,6 +86,22 @@ def _check_api_loopback(config: AppConfig) -> CheckResult:
     return CheckResult("api_loopback_only", ok, detail)
 
 
+def _check_ui(config: AppConfig) -> CheckResult:
+    ui = config.ui
+    if not ui.enabled:
+        return CheckResult("ui_config", True, "UI disabled (default); nothing is served on the UI port")
+    import ipaddress
+
+    try:
+        loopback = ipaddress.ip_address(config.server.listen_host).is_loopback
+    except ValueError:
+        loopback = False
+    if not loopback or config.server.allow_lan_bind:
+        return CheckResult("ui_config", False, "UI enabled but the host is not loopback; the runtime would refuse to start")
+    return CheckResult("ui_config", True, f"UI enabled on {config.server.listen_host}:{ui.listen_port} (loopback, plain HTTP, no TLS); "
+                       f"idle {ui.session_idle_minutes} min, absolute {ui.session_absolute_hours} h")
+
+
 def _check_database(config: AppConfig, project_root: Path) -> list[CheckResult]:
     """Read-only. Never creates or modifies the database or key."""
     try:
@@ -133,6 +149,7 @@ def run_checks(config_path: Path, project_root: Path) -> list[CheckResult]:
         results.append(_check_writable("recordings_dir", project_root, config.storage.recordings_dir))
         results.append(_check_writable("logs_dir", project_root, config.storage.logs_dir))
         results.append(_check_api_loopback(config))
+        results.append(_check_ui(config))
         results.extend(_check_database(config, project_root))
         results.append(_check_runtime_state(config, project_root))
     return results
