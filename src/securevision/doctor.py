@@ -102,6 +102,18 @@ def _check_ui(config: AppConfig) -> CheckResult:
                        f"idle {ui.session_idle_minutes} min, absolute {ui.session_absolute_hours} h")
 
 
+def _check_camera_transport(config: AppConfig) -> CheckResult:
+    cams = config.cameras
+    if cams.transport != "rtsp":
+        return CheckResult("camera_transport", True, "TCP reachability only; the RTSP probe is disabled (default)")
+    if cams.rtsp_allow_basic_auth:
+        auth = "Basic auth ENABLED (password sent Base64-encoded in clear over plain RTSP; isolated private VLAN only; Digest not implemented)"
+    else:
+        auth = "Basic auth off (a camera that requires credentials is reported TCP-reachable only); Digest not implemented"
+    return CheckResult("camera_transport", True, f"RTSP OPTIONS/DESCRIBE probe; no SETUP/PLAY, no media; {auth}; "
+                       f"destinations restricted to {len(cams.allowed_networks)} private network(s)")
+
+
 def _check_database(config: AppConfig, project_root: Path) -> list[CheckResult]:
     """Read-only. Never creates or modifies the database or key."""
     try:
@@ -150,6 +162,7 @@ def run_checks(config_path: Path, project_root: Path) -> list[CheckResult]:
         results.append(_check_writable("logs_dir", project_root, config.storage.logs_dir))
         results.append(_check_api_loopback(config))
         results.append(_check_ui(config))
+        results.append(_check_camera_transport(config))
         results.extend(_check_database(config, project_root))
         results.append(_check_runtime_state(config, project_root))
     return results

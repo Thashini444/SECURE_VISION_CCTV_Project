@@ -1,8 +1,10 @@
 """Integrated runtime: builds and runs the controller from validated configuration.
 
-Scope (DECISION_LOG D-038): loopback API, TCP-reachability transport only (no RTSP, ONVIF, Basic or Digest),
-no notifications, no internet, no router or firewall changes. Cameras can therefore be at most reachable;
-none can become OPERATIONAL.
+Scope (DECISION_LOG D-038, D-044 to D-047): loopback API and optional loopback UI; the default transport is
+TCP reachability only. With ``[cameras] transport = "rtsp"`` an offline OPTIONS/DESCRIBE probe is added (opt-in
+Basic auth, no Digest, no SETUP/PLAY, no media; never run against real hardware). No ONVIF, no notifications, no
+internet, no router or firewall changes. A camera can therefore be at most TCP-reachable or ``rtsp_capable``
+(SDP advertises video); none can become OPERATIONAL, which is reserved for received media.
 
 Fail closed: invalid config, a non-loopback bind, a missing or corrupt database, a missing DPAPI key, a broken
 event chain, a bad registry or an unavailable credential provider each stop startup before anything is served.
@@ -36,6 +38,7 @@ from .auth import TokenService
 from .cameras import CameraRegistry, RegistryError, utc_now
 from .config import AppConfig
 from .connection import CameraConnectionManager, Transport, TcpReachabilityTransport
+from .rtsp import RtspTransport
 from .credentials import CredentialProvider, CredentialUnavailable, build_provider
 from .datasource import ControllerDataSource
 from .db import Database, DatabaseError
@@ -250,7 +253,12 @@ class Runtime:
         credentials = self._credentials
         if credentials is None:
             credentials = build_provider(cfg.cameras.credential_provider, resolve_within(self._root, registry_path.parent / "credentials"))
-        transport = self._transport if self._transport is not None else TcpReachabilityTransport()
+        transport = self._transport
+        if transport is None:
+            if cfg.cameras.transport == "rtsp":
+                transport = RtspTransport(allow_basic_auth=cfg.cameras.rtsp_allow_basic_auth)
+            else:
+                transport = TcpReachabilityTransport()
         manager = CameraConnectionManager(registry, cfg.cameras, credentials, transport)
         stack.callback(manager.shutdown)
 
@@ -285,7 +293,7 @@ class Runtime:
                     "runtime": {"started_utc": self._started_utc, "uptime_seconds": int(time.monotonic() - started_mono)},
                     "cameras": {"total": len(registry), "by_health": counts, "operational": counts.get("online", 0)},
                     "events": {"count": events.count(), "chain_mode": events.mode, "last_verification": dict(self._verification)},
-                    "transport": "tcp_reachability_only",
+                    "transport": "rtsp_options_describe" if cfg.cameras.transport == "rtsp" else "tcp_reachability_only",
                     "authentication": "token_over_loopback_http_no_tls",
                 }
 

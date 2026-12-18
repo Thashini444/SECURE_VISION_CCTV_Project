@@ -199,6 +199,14 @@ class CameraHealthMonitor:
                 event_spec = (Category.STREAM, Severity.LOW, Classification.OBSERVATION,
                               {"detail": "tcp reachable; credentials and stream not verified"})
 
+            elif status is ConnectionStatus.RTSP_CAPABLE:
+                # RTSP answered and the SDP advertises video, but no media was received: still not online.
+                new_state, failure = HealthState.DEGRADED, FailureClass.UNVERIFIED
+                track.consecutive_connectivity_failures = 0
+                track.last_connected_utc = now
+                event_spec = (Category.STREAM, Severity.LOW, Classification.OBSERVATION,
+                              {"detail": "rtsp capable (video sdp advertised); media not verified"})
+
             elif status is ConnectionStatus.AUTH_FAILED:
                 new_state, failure = HealthState.DEGRADED, FailureClass.AUTHENTICATION
                 if track.was_verified:

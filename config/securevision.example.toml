@@ -41,6 +41,12 @@ allowed_networks = []
 registry_path = "data/cameras.json"
 # Only "dpapi" (Windows DPAPI) is accepted. Test credential providers are injected in code and cannot be selected here.
 credential_provider = "dpapi"
+# "tcp" (default): TCP reachability only. "rtsp": also probe RTSP OPTIONS and DESCRIBE (no video is requested).
+# Offline-tested against a fake camera only; never verified on real hardware.
+transport = "tcp"
+# Only with transport = "rtsp". Sends the camera password Base64-encoded in clear over plain RTSP. Digest is NOT implemented.
+# Keep false unless the cameras sit on an isolated private VLAN. The password itself never goes in this file.
+rtsp_allow_basic_auth = false
 connect_timeout_seconds = 5.0
 # Total budget for one connection attempt (monotonic clock), across all stages and retries.
 operation_timeout_seconds = 30.0
