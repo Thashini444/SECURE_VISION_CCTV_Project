@@ -48,3 +48,25 @@ operation_timeout_seconds = 30.0
 max_attempts = 3
 backoff_base_seconds = 0.5
 backoff_max_seconds = 8.0
+
+[database]
+# SQLite file for events, health state, token metadata and lifecycle records. Relative paths resolve from the project root.
+path = "data/securevision.db"
+# "hmac": hash chain plus HMAC with a 32-byte key protected by Windows DPAPI (default; needs Windows).
+# "chain": unkeyed hash chain (detects accidental or naive edits only). Cannot be changed once the database exists.
+event_integrity = "hmac"
+# DPAPI-protected HMAC key file, created only by `securevision init`. A missing key makes the runtime refuse to start.
+hmac_key_path = "data/event_hmac_key.dpapi"
+
+[auth]
+# API tokens: only hashes are stored; the raw token is shown once at creation.
+token_lifetime_days = 30
+# Failures per token id within the window that trigger a cooldown for that token (never per IP).
+max_failures = 5
+failure_window_seconds = 300.0
+cooldown_seconds = 300.0
+
+[runtime]
+# Holds runtime.json (pid, API address) and the stop request file.
+state_dir = "data/run"
+

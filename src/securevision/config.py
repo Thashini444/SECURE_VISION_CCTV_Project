@@ -79,6 +79,35 @@ class HealthPolicyConfig:
     poll_interval_seconds: float = 30.0
 
 
+EVENT_INTEGRITY_MODES = ("hmac", "chain")
+
+
+@dataclass(frozen=True)
+class DatabaseConfig:
+    """SQLite persistence (events, health, token metadata, lifecycle records).
+
+    ``event_integrity``: "hmac" = hash chain plus HMAC with a DPAPI-protected key (default);
+    "chain" = unkeyed hash chain (detects accidental or naive edits only).
+    """
+
+    path: Path = Path("data/securevision.db")
+    event_integrity: str = "hmac"
+    hmac_key_path: Path = Path("data/event_hmac_key.dpapi")
+
+
+@dataclass(frozen=True)
+class AuthConfig:
+    token_lifetime_days: int = 30
+    max_failures: int = 5
+    failure_window_seconds: float = 300.0
+    cooldown_seconds: float = 300.0
+
+
+@dataclass(frozen=True)
+class RuntimeConfig:
+    state_dir: Path = Path("data/run")
+
+
 @dataclass(frozen=True)
 class AppConfig:
     server: ServerConfig = field(default_factory=ServerConfig)
@@ -86,9 +115,12 @@ class AppConfig:
     notifications: NotificationConfig = field(default_factory=NotificationConfig)
     cameras: CameraPolicyConfig = field(default_factory=CameraPolicyConfig)
     health: HealthPolicyConfig = field(default_factory=HealthPolicyConfig)
+    database: DatabaseConfig = field(default_factory=DatabaseConfig)
+    auth: AuthConfig = field(default_factory=AuthConfig)
+    runtime: RuntimeConfig = field(default_factory=RuntimeConfig)
 
 
-_KNOWN_SECTIONS = {"server", "storage", "notifications", "cameras", "health"}
+_KNOWN_SECTIONS = {"server", "storage", "notifications", "cameras", "health", "database", "auth", "runtime"}
 _KNOWN_KEYS = {
     "server": {"listen_host", "listen_port", "allow_lan_bind"},
     "storage": {"recordings_dir", "logs_dir", "retention_days", "cloud_storage_enabled"},
@@ -104,10 +136,13 @@ _KNOWN_KEYS = {
         "operation_timeout_seconds",
     },
     "health": {"offline_after_failures", "event_cooldown_seconds", "poll_interval_seconds"},
+    "database": {"path", "event_integrity", "hmac_key_path"},
+    "auth": {"token_lifetime_days", "max_failures", "failure_window_seconds", "cooldown_seconds"},
+    "runtime": {"state_dir"},
 }
 
 
-_NON_SECRET_KEYS = frozenset({"credential_provider"})  # names a provider, holds no secret
+_NON_SECRET_KEYS = frozenset({"credential_provider", "token_lifetime_days"})  # a provider name / a number of days
 
 
 def _check_no_literal_secrets(section: str, values: Mapping[str, Any]) -> None:
@@ -249,6 +284,49 @@ def _validate_health_policy(raw: Mapping[str, Any]) -> HealthPolicyConfig:
     )
 
 
+def _validate_database(raw: Mapping[str, Any]) -> DatabaseConfig:
+    mode = raw.get("event_integrity", "hmac")
+    if mode not in EVENT_INTEGRITY_MODES:
+        raise ConfigError(f"database.event_integrity must be one of {EVENT_INTEGRITY_MODES}.")
+    paths = []
+    for key, default in (("path", "data/securevision.db"), ("hmac_key_path", "data/event_hmac_key.dpapi")):
+        value = raw.get(key, default)
+        if not isinstance(value, str) or not value.strip() or "\x00" in value:
+            raise ConfigError(f"database.{key} must be a non-empty path string.")
+        paths.append(Path(value))
+    if paths[0] == paths[1]:
+        raise ConfigError("database.path and database.hmac_key_path must differ.")
+    return DatabaseConfig(path=paths[0], event_integrity=mode, hmac_key_path=paths[1])
+
+
+def _validate_auth(raw: Mapping[str, Any]) -> AuthConfig:
+    def whole(key: str, default: int, low: int, high: int) -> int:
+        value = raw.get(key, default)
+        if isinstance(value, bool) or not isinstance(value, int) or not (low <= value <= high):
+            raise ConfigError(f"auth.{key} must be an integer from {low} to {high}.")
+        return value
+
+    def number(key: str, default: float, low: float, high: float) -> float:
+        value = raw.get(key, default)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not (low <= value <= high):
+            raise ConfigError(f"auth.{key} must be a number from {low} to {high}.")
+        return float(value)
+
+    return AuthConfig(
+        token_lifetime_days=whole("token_lifetime_days", 30, 1, 365),
+        max_failures=whole("max_failures", 5, 1, 50),
+        failure_window_seconds=number("failure_window_seconds", 300.0, 10.0, 86400.0),
+        cooldown_seconds=number("cooldown_seconds", 300.0, 10.0, 86400.0),
+    )
+
+
+def _validate_runtime(raw: Mapping[str, Any]) -> RuntimeConfig:
+    value = raw.get("state_dir", "data/run")
+    if not isinstance(value, str) or not value.strip() or "\x00" in value:
+        raise ConfigError("runtime.state_dir must be a non-empty path string.")
+    return RuntimeConfig(state_dir=Path(value))
+
+
 def parse_config(data: Mapping[str, Any]) -> AppConfig:
     """Validate a parsed TOML mapping and return an immutable AppConfig."""
     unknown_sections = set(data) - _KNOWN_SECTIONS
@@ -297,7 +375,16 @@ def parse_config(data: Mapping[str, Any]) -> AppConfig:
     cameras = _validate_camera_policy(sections["cameras"])
     health = _validate_health_policy(sections["health"])
 
-    return AppConfig(server=server, storage=storage, notifications=notifications, cameras=cameras, health=health)
+    return AppConfig(
+        server=server,
+        storage=storage,
+        notifications=notifications,
+        cameras=cameras,
+        health=health,
+        database=_validate_database(sections["database"]),
+        auth=_validate_auth(sections["auth"]),
+        runtime=_validate_runtime(sections["runtime"]),
+    )
 
 
 def load_config(path: Path) -> AppConfig:

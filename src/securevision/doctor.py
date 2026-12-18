@@ -14,6 +14,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .config import AppConfig, ConfigError, load_config
+from .db import Database, DatabaseError
+from .eventdb import EventIntegrityError, SqliteEventStore
+from .keystore import IntegrityKeyError, load_key
+from .runtime import read_status
 from .paths import PathSafetyError, ensure_private_dir, resolve_within
 
 MIN_PYTHON = (3, 11)
@@ -70,6 +74,55 @@ def _check_writable(name: str, project_root: Path, relative: Path) -> CheckResul
         return CheckResult(name, False, f"Not usable: {exc}")
 
 
+def _check_api_loopback(config: AppConfig) -> CheckResult:
+    import ipaddress
+
+    try:
+        loopback = ipaddress.ip_address(config.server.listen_host).is_loopback
+    except ValueError:
+        loopback = False
+    ok = loopback and not config.server.allow_lan_bind
+    detail = "API will bind to loopback only" if ok else "Runtime would refuse to start: the API serves loopback only"
+    return CheckResult("api_loopback_only", ok, detail)
+
+
+def _check_database(config: AppConfig, project_root: Path) -> list[CheckResult]:
+    """Read-only. Never creates or modifies the database or key."""
+    try:
+        db_path = resolve_within(project_root, config.database.path)
+        key_path = resolve_within(project_root, config.database.hmac_key_path)
+    except PathSafetyError as exc:
+        return [CheckResult("database", False, f"Path not permitted: {exc}")]
+    if not db_path.exists():
+        return [CheckResult("database", True, "Not initialised yet (run 'init'); nothing to verify")]
+    try:
+        db = Database(db_path, readonly=True)
+    except DatabaseError as exc:
+        return [CheckResult("database", False, str(exc))]
+    results = [CheckResult("database", True, f"Opened read-only; schema and integrity check passed: {db_path}")]
+    try:
+        key = None
+        if config.database.event_integrity == "hmac":
+            key = load_key(key_path)
+        verdict = SqliteEventStore(db, config.database.event_integrity, key).verify()
+        results.append(CheckResult("event_chain", verdict.ok, verdict.detail))
+    except (IntegrityKeyError, EventIntegrityError) as exc:
+        results.append(CheckResult("event_chain", False, str(exc)))
+    finally:
+        db.close()
+    return results
+
+
+def _check_runtime_state(config: AppConfig, project_root: Path) -> CheckResult:
+    try:
+        status = read_status(resolve_within(project_root, config.runtime.state_dir))
+    except PathSafetyError as exc:
+        return CheckResult("runtime_state", False, f"Path not permitted: {exc}")
+    detail = {"running": f"Running (pid {status.pid})", "stale": "Not running; a stale state file is present (replaced on next start)",
+              "stopped": "Not running"}[status.state]
+    return CheckResult("runtime_state", True, detail)
+
+
 def run_checks(config_path: Path, project_root: Path) -> list[CheckResult]:
     results = [_check_python(), _check_platform()]
     cfg_result, config = _check_config(config_path)
@@ -79,6 +132,9 @@ def run_checks(config_path: Path, project_root: Path) -> list[CheckResult]:
         results.append(_check_cloud_disabled(config))
         results.append(_check_writable("recordings_dir", project_root, config.storage.recordings_dir))
         results.append(_check_writable("logs_dir", project_root, config.storage.logs_dir))
+        results.append(_check_api_loopback(config))
+        results.extend(_check_database(config, project_root))
+        results.append(_check_runtime_state(config, project_root))
     return results
 
 

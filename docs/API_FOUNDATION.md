@@ -56,7 +56,7 @@ Responses carry `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, a 
 3. **No rate limiting or lockout** on failed authentication (C-07).
 4. `http.server` is not hardened for hostile traffic (C-08). It must not be exposed beyond loopback.
 5. Read-only by design. Write operations, acknowledgement of events and operator confirmation of incidents are **not** exposed through the API. Confirmation is available only as a Python function (`events.confirm_incident`) for a future, authenticated operator workflow.
-6. The API is not started by the controller CLI or from configuration. Starting it requires code that supplies a real provider.
+6. **Phase 02B (branch `claude/phase-02b-runtime`):** `python -m securevision run` starts the API on the configured loopback address with database tokens (`auth.py`): hashed storage, expiry, revocation, per-token failure limiting and audit events. Limitations 1 to 5 still apply; this is **not** production authentication.
 
 ## Production requirements before the API may be used beyond development
 - A production identity mechanism with owner approval and a verification plan.

@@ -21,7 +21,7 @@ Status key: **Met** (implemented and tested), **Partial**, **Planned**.
 | SR-11 | Unknown configuration keys rejected (fail closed) | Met | TEST-CFG-003 |
 | SR-12 | Continuous local operation without internet | Planned (Phase 03) | — |
 | SR-13 | Protect evidence integrity (hashing, chain of custody) | Planned (Phase 05) | — |
-| SR-14 | Authenticated, origin-checked controller API | Planned (Phase 02 API task, not yet built). Note: loopback binding alone does not authenticate local users. | — |
+| SR-14 | Authenticated, origin-checked controller API | **Partial (Phase 02B, branch `claude/phase-02b-runtime`)**: database-backed tokens (hash only, expiry, revocation, per-token rate limit and cooldown, audit events) behind the loopback API. **Not met for production**: no TLS or local IPC, any local process can reach the port, no identity provider. | `test_auth.py`, `test_api.py` |
 | SR-15 | Camera data treated as untrusted input | Partial: registry validates all camera-supplied metadata and fields. Protocol response parsing not built. | `test_cameras.py` |
 | SR-16 | Encryption at rest for recordings | Planned (Phase 03). Recommended interim: BitLocker on the recordings volume (operator action). | — |
 | SR-17 | Dependency and supply-chain control (pinned, reviewed) | Planned. Phase 01 has zero dependencies. | — |
@@ -32,3 +32,8 @@ Status key: **Met** (implemented and tested), **Partial**, **Planned**.
 - Do not scan, probe or test any device or network not owned by the project and explicitly approved for testing.
 - Do not modify router, firewall or switch settings. Do not disable security controls.
 - Any new dependency needs a DECISION_LOG.md entry with its purpose and licence.
+| SR-22 | Event integrity: security events are append-only and form a verifiable hash chain; an optional HMAC key is protected by DPAPI; a broken chain, missing key or mode change stops the runtime | **Met in software (Phase 02B)** for edits, deletes, reordering and truncation by a party without the key. **Limits**: a same-user process can unprotect the key; whole-file loss or rollback is not detected; no off-host anchor. DPAPI round trip verified once on Windows 11 (TEST-WIN-002). | `test_eventdb.py`, `test_keystore.py`, `test_runtime.py` |
+| SR-23 | API tokens: random, shown once, only hashes stored, never logged; per-token failure limiting, never IP lockout | Met in software | `test_auth.py`, `test_commands.py` |
+| SR-24 | All SQL is parameterised; corrupt, foreign, newer or tampered-schema databases are refused | Met (static AST check plus tests) | `test_db.py` |
+| SR-25 | The runtime serves loopback only, uses TCP reachability only, and refuses to start with notifications enabled | Met in software | `test_runtime.py` |
+| SR-26 | Events are never silently deleted; legacy JSONL import is dry-run capable and idempotent | Met. Unbounded growth is a known limit (no retention design yet) | `test_eventdb.py` |
