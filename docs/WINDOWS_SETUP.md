@@ -1,6 +1,6 @@
-# Windows 11 Controller Setup (planned — not yet verified)
+# Windows 11 Controller Setup (partially verified)
 
-Status: **Untested.** The steps below describe the intended Phase 06 procedure and the Phase 01 prerequisites. Nothing here has been run on a Windows 11 machine.
+Status: **Partially verified.** The Phase 01 checks below were run on the local Windows 11 controller on 2026-12-18 (Python 3.14.7, commit `bc4c022`) and passed. The rest of this guide describes the intended Phase 06 procedure and is **untested**.
 
 ## Prerequisites
 1. Windows 11, fully patched, with BitLocker enabled on the volume that holds `data/recordings/` (recommended interim control for SR-16).
@@ -8,14 +8,16 @@ Status: **Untested.** The steps below describe the intended Phase 06 procedure a
 3. Git (optional, for version control).
 4. A dedicated, non-administrator service account for the controller, plus a separate administrator account for maintenance.
 
-## Phase 01 checks (run on Windows once a controller is available)
+## Phase 01 checks (run on Windows)
 ```powershell
-cd C:\SecureVision
-$env:PYTHONPATH="src"
+cd <repository root>
+$env:PYTHONPATH="$PWD\src"
 python -m unittest discover -s tests -t .
 python -m securevision doctor --config config\securevision.example.toml
 ```
-Expected: all tests pass and the doctor reports all checks as PASS. Record the actual output in TEST_REGISTER.md as TEST-WIN-001.
+Verified result (2026-12-18, Python 3.14.7): `Ran 218 tests`, `OK (skipped=4)`; the 4 skips are POSIX-only tests. Doctor: 7/7 checks passed. Recorded in TEST_REGISTER.md as TEST-WIN-001 and TEST-WIN-003.
+
+`doctor` creates `data\recordings` and `data\logs` at run time. These directories are generated locally and ignored by Git.
 
 ## Network rules (to be applied by the operator, not by this software)
 - Place cameras on an isolated CCTV VLAN with no internet route.
@@ -27,6 +29,7 @@ Expected: all tests pass and the doctor reports all checks as PASS. Record the a
 - Store camera and API credentials in Windows Credential Manager (planned, Phase 02) or in environment variables scoped to the service account. Never in `config\securevision.toml`.
 
 ## Status of this guide (Phase 02, 2026-12-18)
-- **Nothing in this guide has been run on Windows.** Treat every step as untested.
-- DPAPI credential storage is implemented but unverified (TEST-WIN-002). Do not store real camera credentials until that test passes and is recorded.
+- **Only the Phase 01 checks above have been run on Windows.** Every other step is untested, including firewall, ACL, service and installer steps.
+- Real CCTV hardware is untested. Real RTSP/ONVIF support and production authentication are not implemented.
+- DPAPI credential storage is implemented but **unverified** (TEST-WIN-002); the passing suite does not exercise it. Do not store real camera credentials until that test passes and is recorded.
 - Use `docs/HARDWARE_AND_WINDOWS_VERIFICATION_CHECKLIST.md` for the acceptance procedure. Record actual outputs only.

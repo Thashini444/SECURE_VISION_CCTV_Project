@@ -1,6 +1,6 @@
 # TEST_REGISTER
 
-Environment for all results below: Linux workspace, Python 3.13.18, Node 22.23.5 (not used in Phase 01). Windows 11 was **not** tested. No CCTV hardware or network was touched.
+Environment for the Phase 01 and Phase 02 results below: Linux workspace, Python 3.13.18, Node 22.23.5 (not used in Phase 01). Those runs were not on Windows 11 (see "Windows 11 baseline verification" below). No CCTV hardware or network was touched.
 
 ## Phase 01 results (run 2026-12-18)
 
@@ -109,12 +109,25 @@ Test modules and their scope (offline; no hardware or network contact):
 - `test_cameras.py`, `test_credentials.py`, `test_connection.py`, `test_health.py`, `test_events.py`, `test_api.py`, `test_phase01_security_regressions.py`, `test_phase02_security_review.py`, plus the Phase 01 suites.
 - API tests use a loopback server on an ephemeral port. The only socket contact beyond that is a TCP probe to a closed loopback port.
 
+## Windows 11 baseline verification (run 2026-12-18, offline only)
+
+Environment: local Windows 11 controller, **Python 3.14.7**. No camera, router, firewall or external network was contacted. Baseline commit: `bc4c022`.
+
+| ID | Test | Result |
+|---|---|---|
+| TEST-WIN-001 | Full suite on Windows 11 | **PASS**: `Ran 218 tests`, `OK (skipped=4)`. Skips are POSIX-only tests. |
+| TEST-WIN-003 | Doctor on Windows 11 with the example config | **PASS**: 7/7 checks, exit 0 |
+| TEST-GIT-001 | Fresh clone of GitHub `main` at `bc4c022`: `src/securevision/credentials.py` present, `import securevision.credentials` works, suite passes (218, OK, skipped=4) | **PASS** |
+| TEST-GIT-002 | Secret scan of the fresh clone and staged diff | **PASS**: only dummy values in tests and documentation comments in `redaction.py`; no `.env`, key, certificate or `securevision.toml` tracked |
+
+Notes: Python 3.11 has not been run on Windows. The suite does not exercise DPAPI. `doctor` creates `data/recordings` and `data/logs` at run time; they are Git-ignored.
+
 Blocked / pending (no result recorded — NOT verified):
 | ID | Item | Status |
 |---|---|---|
-| TEST-WIN-001 | Windows 11 offline suite | PENDING — no Windows controller |
-| TEST-WIN-002 | DPAPI round trip and tamper behaviour on Windows | PENDING — unverified |
-| TEST-WIN-003 | Doctor and suite on Windows Python | PENDING |
+| TEST-WIN-001 | Windows 11 offline suite | **DONE** — see the Windows 11 baseline verification above |
+| TEST-WIN-002 | DPAPI round trip and tamper behaviour on Windows | PENDING — **DPAPI remains unverified** (the suite does not exercise it) |
+| TEST-WIN-003 | Doctor and suite on Windows Python | **DONE** — see above (Python 3.14.7) |
 | TEST-WIN-004 | Junction, symlink and case handling on NTFS | PENDING |
 | TEST-WIN-005 | API loopback binding and firewall scope on Windows | PENDING |
 | TEST-HW-001 to TEST-HW-015 | Physical camera checks CAM-01 to CAM-15 | PENDING — no approval, no hardware |

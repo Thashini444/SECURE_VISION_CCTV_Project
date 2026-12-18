@@ -1,11 +1,17 @@
 # PROJECT_STATUS
 
-Last updated: 2026-12-18 (Phase 02 — Secure Camera Connectivity, offline development, continuation pass)
+Last updated: 2026-12-18 (Phase 02 — Secure Camera Connectivity, offline development; baseline verified on Windows 11)
+
+## Current baseline
+- Commit **`bc4c022`** (`Track credential provider module`) on `main`, pushed to origin. Parent: `42f95ba` (Phase 02 baseline import).
+- `src/securevision/credentials.py` was previously excluded by the `credentials*` pattern in `.gitignore`. A narrow exception (`!src/securevision/credentials.py`) now tracks it. Other credential-named files stay ignored.
+- Verified in a **fresh clone** of the GitHub repository: the file exists, `securevision.credentials` imports, the full suite passes (218 tests, OK, 4 skipped), and a secret scan found only dummy test values and documentation comments.
 
 ## Overall state
 - Phase 01 (Project Foundation): **complete**, reviewed and hardened (`docs/SECURITY_REVIEW_PHASE01.md`).
 - Phase 02 (Secure Camera Connectivity): **offline development substantially implemented; not classified as "PHASE 02 OFFLINE IMPLEMENTATION COMPLETE"** because the remaining items below are not implemented. That classification needs the owner's decision. No physical camera, external network, router, firewall or external service was touched.
-- Production readiness: **not ready**. No CCTV hardware. Windows 11 **not tested**. No production authentication. No separate independent security review.
+- Production readiness: **not ready**. No CCTV hardware. No production authentication. No separate independent security review.
+- Windows 11: the offline test suite and `doctor` have been **run and passed on the local controller** (Python 3.14.7). This is limited verification. **DPAPI itself remains unverified**, as do NTFS junction behaviour, ACLs and firewall scope. See `TEST_REGISTER.md`.
 
 ## Implemented (offline)
 | Area | Status | Evidence |
@@ -22,29 +28,31 @@ Last updated: 2026-12-18 (Phase 02 — Secure Camera Connectivity, offline devel
 | Verification checklist for Windows and hardware | Written; **every item PENDING** | `docs/HARDWARE_AND_WINDOWS_VERIFICATION_CHECKLIST.md` |
 
 ## Test status
-- **218 of 218 unit tests pass** on Python 3.13.18 and Python 3.11.18 (workspace interpreters). Exit code 0. No skips in the runs recorded in `docs/TEST_EVIDENCE_PHASE02.txt`.
-- Tests were run on Linux only. Windows-specific tests are not yet run on Windows.
+- **Windows 11, Python 3.14.7 (2026-12-18):** `Ran 218 tests`, `OK (skipped=4)`. The 4 skips are POSIX-only tests (symlink and directory-mode checks). Doctor on the example config: **7/7 checks passed**, exit 0. Run from the working copy and again from a fresh clone of `bc4c022`.
+- **Linux workspace:** 218 of 218 pass on Python 3.13.18 and Python 3.11.18 with no skips (`docs/TEST_EVIDENCE_PHASE02.txt`). Python 3.11 (the declared minimum) has not been run on Windows.
+- Windows-only behaviour that the suite does not exercise (DPAPI round trip, junctions, ACLs) is not covered by these results.
 - Details in `TEST_REGISTER.md`.
 
 ## Not implemented (must stay visible)
-1. **RTSP and ONVIF protocol handling.** The shipped transport is a TCP reachability probe only. Stages for RTSP authentication and stream verification exist in the state model and are tested with injected transports, but no real camera protocol client exists. Nothing can reach OPERATIONAL on real hardware yet.
+1. **Real RTSP and ONVIF support is unimplemented.** The shipped transport is a TCP reachability probe only. Stages for RTSP authentication and stream verification exist in the state model and are tested with injected transports, but no real camera protocol client exists. Nothing can reach OPERATIONAL on real hardware yet.
 2. **Wiring.** The API, health monitor and event store are not started from configuration or a CLI command.
 3. **Health and events are not persisted** across restarts. Events are written to a local JSON Lines store that is not tamper-evident.
-4. **Production authentication**, token lifecycle, TLS, rate limiting (SR-14 remains open).
+4. **Production authentication is unimplemented**: no real login, token lifecycle, TLS or rate limiting (SR-14 remains open). The API uses a test-only provider.
 5. Windows Credential Manager (a second provider). DPAPI is the chosen production provider.
 6. Recording, retention, detection, notification sender, evidence handling (Phases 03–05).
 7. Installer and Windows ACL hardening (Phase 06).
 
 ## Blockers and gaps
 1. **No CCTV hardware.** Connectivity has only been exercised with fake transports and a closed loopback port. Physical-camera work needs written approval, a named camera on an isolated VLAN, and default credentials changed by the owner.
-2. **No Windows 11 controller.** DPAPI, ACLs, junctions and Windows path handling are **unverified**. See `docs/HARDWARE_AND_WINDOWS_VERIFICATION_CHECKLIST.md`.
+2. **Windows verification is partial.** The suite and doctor pass on Windows 11, but **DPAPI, ACLs, junctions and Windows path handling are still unverified**. See `docs/HARDWARE_AND_WINDOWS_VERIFICATION_CHECKLIST.md`.
 3. **Router, firewall and VLAN enforcement are not verified.** Software allowlists are a second layer only. Site responsibility.
 4. **Open security items**: see `docs/SECURITY_REVIEW_PHASE02.md` section C (C-01 to C-16) and `docs/SECURITY_REVIEW_PHASE01.md` items 6, 8, 9, 10, 11.
-5. **Git commit not made.** Commits only on request.
+5. **Git:** baseline committed and pushed (`bc4c022`). Further commits only on request.
+6. **Runtime-generated directories.** `data/recordings` and `data/logs` are created locally by `doctor`. They are ignored by Git (`data/` in `.gitignore`) and are not part of the repository.
 
 ## Decision needed from the owner
 (a) Whether the offline scope in the continuation specification is satisfied with the staged model and the unimplemented RTSP client deferred to a later step, which would allow the classification "PHASE 02 OFFLINE IMPLEMENTATION COMPLETE"; or (b) which of the gaps above must be closed first.
 (c) Written approval for physical-camera testing, including camera IP, lab VLAN and Windows controller access.
 
 ## Next checkpoint
-Awaiting the decisions above. Nothing further is authorised beyond offline work.
+Awaiting the decisions above. Nothing further is authorised beyond offline work. No login, RTSP, database or dashboard work has been started.

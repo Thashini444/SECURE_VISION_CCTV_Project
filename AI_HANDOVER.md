@@ -3,7 +3,7 @@
 Read this first. It is the entry point for any AI or human continuing the work.
 
 ## Where things are
-- Project root: `/home/claude/SecureVision`
+- Project root: `c:\Users\User\Documents\SecureVision` (Windows 11 controller). Earlier notes referred to `/home/claude/SecureVision`, the original Linux workspace.
 - Source: `src/securevision/`; tests: `tests/`; config example: `config/securevision.example.toml`
 - Control documents: `PROJECT_STATUS.md`, `ARCHITECTURE.md`, `SECURITY_REQUIREMENTS.md`, `DEVELOPMENT_ROADMAP.md`, `TEST_REGISTER.md`, `DECISION_LOG.md`, `AI_HANDOVER.md`, `README.md`
 - Phase 01 security review: `docs/SECURITY_REVIEW_PHASE01.md`
@@ -11,21 +11,22 @@ Read this first. It is the entry point for any AI or human continuing the work.
 - API foundation: `docs/API_FOUNDATION.md`
 - Windows and hardware checklist: `docs/HARDWARE_AND_WINDOWS_VERIFICATION_CHECKLIST.md` (all items pending)
 - Test evidence: `docs/TEST_EVIDENCE_PHASE02.txt`
-- Git: repository on branch `main`, **no commits yet**. Run `git status` before changing anything.
+- Git: branch `main`, remote `origin` = `https://github.com/Thashini444/SECURE_VISION_CCTV_Project.git`. **Current baseline: commit `bc4c022`** (`Track credential provider module`), on top of `42f95ba` (Phase 02 baseline import). Run `git status` before changing anything.
+- `src/securevision/credentials.py` is tracked through a narrow `.gitignore` exception (`!src/securevision/credentials.py`); the broader `credentials*` pattern still ignores other credential files. Verified in a fresh clone.
 
 ## How to run
 ```bash
-cd /home/claude/SecureVision
 PYTHONPATH=src python3 -m unittest discover -s tests -t .          # 218 tests, all pass
 PYTHONPATH=src python3 -m securevision doctor --config config/securevision.example.toml
 ```
-Also verified on `/usr/bin/python3.11`. On Windows (PowerShell, **not yet run**): `$env:PYTHONPATH="src"; python -m unittest discover -s tests -t .`
+Also verified on `/usr/bin/python3.11` (Linux). On Windows (PowerShell), **run and passed** with Python 3.14.7: `$env:PYTHONPATH="$PWD\src"; python -m unittest discover -s tests -t .` gives 218 tests, OK, 4 skipped (POSIX-only); `python -m securevision doctor --config config\securevision.example.toml` passes 7/7. `doctor` creates `data/recordings` and `data/logs`, which are runtime-generated and ignored by Git.
 
 ## Current state
 - Phase 01: complete, with security review and fixes.
-- Phase 02 (offline): registry, credentials (DPAPI, unverified), staged connection manager, health monitor, security event foundation, loopback read-only API with a **test-only** auth provider. **218/218 tests pass** on 3.13 and 3.11.
-- **Not implemented:** real RTSP/ONVIF client (only TCP reachability is shipped); wiring of API, monitor and events into the CLI or configuration; persistence of health; production authentication; TLS.
-- **Not verified:** DPAPI and all Windows behaviour; real cameras; router, firewall and VLAN; any hardware.
+- Phase 02 (offline): registry, credentials (DPAPI, unverified), staged connection manager, health monitor, security event foundation, loopback read-only API with a **test-only** auth provider. **218/218 tests pass** on Linux 3.13 and 3.11, and on Windows 11 with Python 3.14.7 (4 POSIX-only tests skipped).
+- **Not implemented:** real RTSP/ONVIF client (only TCP reachability is shipped); wiring of API, monitor and events into the CLI or configuration; persistence of health; production authentication (the API uses a test-only provider); TLS.
+- **Verified on Windows 11:** the offline suite and doctor only.
+- **Not verified:** DPAPI itself; NTFS junctions, ACLs and firewall scope; Python 3.11 on Windows; real CCTV hardware (untested); router, firewall and VLAN.
 - **Not authorised:** connecting to physical cameras, scanning, router or firewall changes, enabling internet connectivity, external services, notifications.
 
 ## Key modules (Phase 02)
@@ -53,7 +54,7 @@ Also verified on `/usr/bin/python3.11`. On Windows (PowerShell, **not yet run**)
 - `docs/SECURITY_REVIEW_PHASE01.md` items 6, 8, 9, 10, 11. Item 10 (resolved-IP checks for outbound hosts) must close before the Phase 04 sender is written. Item 14 is resolved.
 
 ## Next action for the next session
-1. Obtain the owner's decision on the classification of Phase 02 and the gaps in `PROJECT_STATUS.md`.
+1. Obtain the owner's decision on the classification of Phase 02 and the gaps in `PROJECT_STATUS.md`. The baseline (`bc4c022`) is committed and verified; do not treat it as production-ready.
 2. For physical-camera testing: written approval, camera model and IP on an isolated VLAN, default credentials changed by the owner, and Windows 11 controller access. Then run the checklist.
 3. Before the API is used beyond development: production identity design, TLS or local IPC, rate limiting (SR-14).
 
