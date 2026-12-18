@@ -29,6 +29,14 @@ Also verified on `/usr/bin/python3.11` (Linux). On Windows (PowerShell), **run a
 - **Not verified:** DPAPI itself; NTFS junctions, ACLs and firewall scope; Python 3.11 on Windows; real CCTV hardware (untested); router, firewall and VLAN.
 - **Not authorised:** connecting to physical cameras, scanning, router or firewall changes, enabling internet connectivity, external services, notifications.
 
+## Phase 02B (branch `claude/phase-02b-runtime`, uncommitted until the owner reviews the diff)
+Owner decisions (DECISION_LOG D-034 to D-038): hash chain with optional DPAPI HMAC key; registry stays JSON; per-token rate limiting only (no IP lockout); TCP reachability only.
+- `db.py` SQLite layer (parameterised SQL only, fail closed, append-only triggers). `keystore.py` DPAPI key. `eventdb.py` chained event store, `LifecycleLog`, JSONL import. `healthdb.py` health persistence. `auth.py` `TokenService` (an `AuthProvider`). `runtime.py` composition, startup unwind, single instance. `commands.py` CLI handlers.
+- CLI: `init`, `run`, `status`, `stop`, `token create|list|revoke`, `events verify`, `events import-jsonl [--dry-run]`. First run: `init` (creates the DB and, in hmac mode, the DPAPI key; `run` never creates a key). Tokens are shown once.
+- The old `EventStore` (JSONL) is unchanged and still used by older tests. The runtime uses `SqliteEventStore`.
+- The Windows flake in `test_api.ServerLimitTests.test_saturated_server_answers_503_without_queueing` (also present on `main`) was fixed in the test only (the client no longer sends a request before reading the 503); production API behaviour is unchanged. See `TEST_REGISTER.md`.
+- Limits to keep stating: no TLS or IPC; same-user processes can read the key and reach the port; whole-file rollback is undetected; events only grow; cooldown state is in memory; no RTSP/ONVIF; no camera ever contacted.
+
 ## Key modules (Phase 02)
 - `cameras.py`: `build_camera` is the single validation path. `CameraRegistry` is lock-protected. IPv4 allowlist must be /16–/30; IPv6 must be inside `fc00::/7`; IPv4-mapped addresses are normalised.
 - `credentials.py`: `CredentialProvider`; `MockCredentialProvider` (tests only, injected); `DpapiCredentialProvider` (Windows, **unverified**); `build_provider` accepts only `dpapi`.
@@ -56,7 +64,8 @@ Also verified on `/usr/bin/python3.11` (Linux). On Windows (PowerShell), **run a
 ## Next action for the next session
 1. Obtain the owner's decision on the classification of Phase 02 and the gaps in `PROJECT_STATUS.md`. The baseline (`bc4c022`) is committed and verified; do not treat it as production-ready.
 2. For physical-camera testing: written approval, camera model and IP on an isolated VLAN, default credentials changed by the owner, and Windows 11 controller access. Then run the checklist.
-3. Before the API is used beyond development: production identity design, TLS or local IPC, rate limiting (SR-14).
+3. Before the API is used beyond development: TLS or local IPC and a production identity design (SR-14). Rate limiting per token exists on the Phase 02B branch.
+4. Phase 02B review: show the diff and test report to the owner; merge only on approval.
 
 ## Changed files in Phase 02 (cumulative)
 New: `src/securevision/cameras.py`, `credentials.py`, `connection.py`, `health.py`, `events.py`, `api.py`, `datasource.py`; tests `test_cameras.py`, `test_credentials.py`, `test_connection.py`, `test_health.py`, `test_events.py`, `test_api.py`, `test_phase01_security_regressions.py`, `test_phase02_security_review.py`; docs `SECURITY_REVIEW_PHASE01.md`, `SECURITY_REVIEW_PHASE02.md`, `API_FOUNDATION.md`, `HARDWARE_AND_WINDOWS_VERIFICATION_CHECKLIST.md`, `TEST_EVIDENCE_PHASE02.txt`.

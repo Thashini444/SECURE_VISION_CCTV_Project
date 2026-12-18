@@ -126,10 +126,51 @@ Blocked / pending (no result recorded — NOT verified):
 | ID | Item | Status |
 |---|---|---|
 | TEST-WIN-001 | Windows 11 offline suite | **DONE** — see the Windows 11 baseline verification above |
-| TEST-WIN-002 | DPAPI round trip and tamper behaviour on Windows | PENDING — **DPAPI remains unverified** (the suite does not exercise it) |
+| TEST-WIN-002 | DPAPI round trip and tamper behaviour on Windows | **DONE 2026-12-18** (Phase 02B section below). Not covered: ACLs, service account, other users |
 | TEST-WIN-003 | Doctor and suite on Windows Python | **DONE** — see above (Python 3.14.7) |
 | TEST-WIN-004 | Junction, symlink and case handling on NTFS | PENDING |
 | TEST-WIN-005 | API loopback binding and firewall scope on Windows | PENDING |
 | TEST-HW-001 to TEST-HW-015 | Physical camera checks CAM-01 to CAM-15 | PENDING — no approval, no hardware |
 
 See `docs/HARDWARE_AND_WINDOWS_VERIFICATION_CHECKLIST.md` for the procedures and pass conditions.
+
+## Phase 02B results (branch `claude/phase-02b-runtime`, run 2026-12-18, Windows 11, offline)
+
+### TEST-WIN-002: DPAPI round trip (synthetic values only; scratch directory, deleted afterwards)
+Python 3.14.7 on Windows 11, current user. All PASS: store then get round trip; plaintext and username absent from the encrypted blob; password absent from `repr` and `str`; raw 32-byte round trip; a flipped byte fails closed; a truncated blob fails closed; a missing reference fails closed. No real credential, camera, token or production data was used. This does **not** verify NTFS ACLs, service-account use, or behaviour under another user.
+
+### Suite
+| Interpreter | Result |
+|---|---|
+| Python 3.13.15 (Windows) | Ran 359 tests, **OK (skipped=7)** |
+| Python 3.14.7 (Windows) | Ran 359 tests, **FAILED (errors=1, skipped=7)** before the flake fix: the single error was `test_api.ServerLimitTests.test_saturated_server_answers_503_without_queueing` (`ConnectionAbortedError: WinError 10053`). After the fix: see "Flake fix" below |
+| Python 3.11 | AST parse with `feature_version=(3,11)` of all source and tests: PASS. The suite was **not run** on 3.11 here |
+
+Pre-existing flake: the same test failed intermittently on the unmodified `main` code (`430ee15`, extracted with `git archive` to a scratch directory): 3 of 4 full runs failed with 1-2 errors, and 3 of 6 runs of its test class failed. The earlier "218 passed on Windows" result was therefore a lucky run.
+
+### Flake fix (test only; production unchanged)
+Cause, reproduced in isolation (40 trials): the saturated server answers 503 immediately and closes without reading the request. When the client had already sent a request, Windows reset the connection on close and discarded the 503 before the client could read it: 25 of 40 trials ended in `ConnectionAbortedError`, 15 received the 503. When the client reads first, 40 of 40 received `HTTP/1.0 503`. The fix removes the client's early `sendall` in the test; the assertion that a saturated server returns HTTP 503 is unchanged, and the test is not skipped or weakened. After the fix: the focused test passed 60 of 60 runs on Python 3.14.7 and 60 of 60 on Python 3.13.15, and the full suite (359 tests) gave `OK (skipped=7)` in 3 of 3 runs on each interpreter.
+
+Production note (not changed): a real client that sends its request before reading may, on Windows, see a connection reset instead of the 503 when the server is saturated. Either way the connection is refused and nothing is queued. A lingering close (drain before close) would avoid it but would block the accept thread, so it was deliberately not added.
+
+Skips (7): 4 POSIX-only (symlink, directory mode) plus 3 off-Windows tests (DPAPI refusal, DPAPI provider unavailable, hmac init off Windows).
+
+### New tests (141)
+| File | Scope |
+|---|---|
+| `test_db.py` | create/open, missing, corrupt, truncated, foreign, newer schema, missing table or trigger, read-only, append-only triggers, rollback, injection text inert, no parameter leakage, **AST scan: no dynamic SQL in the source tree** |
+| `test_keystore.py` | DPAPI key create and load, refuse overwrite, tamper, wrong length, no plaintext leak; real DPAPI round trip and tamper on Windows |
+| `test_eventdb.py` | chain verify in `hmac` and `chain` modes; edit, middle delete, tail truncation, reorder and invalid-record detection; forged-and-recomputed chain fails the MAC; mode change refused; missing or wrong key refused; confirmation appends; JSONL import dry-run, idempotent, rotated files, malformed lines reported, sources untouched; lifecycle log |
+| `test_healthdb.py` | persist on observe; restore keeps counters but reports UNKNOWN; failure count and `was_verified` survive restart; storage failure does not stop monitoring; malformed row fails closed |
+| `test_auth.py` | create, hash-only storage (raw bytes of the database searched), expiry, revocation, scopes, no token in logs, repr, lifecycle or events; per-token window, cooldown (even the right secret is refused), no per-attacker state for unknown tokens, bounded audit, DB failure denies, API integration (200, 403, 401) |
+| `test_runtime.py` | start, serve and stop; loopback only; hmac with injected key; refusals (missing, corrupt or mismatched database, missing key, broken chain, non-loopback, notifications, corrupt registry, port in use) with nothing left behind; single instance; stale and corrupt state file; stop request; restart persistence |
+| `test_commands.py` | init idempotent; fail closed without database; token create shown once and absent from storage and logs; list and revoke; no secret flags accepted; verify and tamper; import dry-run then real then repeat; `run` then `status` then `stop` end to end; real-DPAPI `init` creating a key, then refusal when the key is removed (Windows) |
+| `test_phase02b_config_doctor.py` | config defaults and bounds, secret guard still active, doctor additions are read-only and detect corrupt databases, missing keys, LAN binds |
+
+Existing 218 tests: unchanged (no test file modified). `health.py` gained an optional `state_store` argument that defaults to off.
+
+### Doctor
+`python -m securevision doctor --config config\securevision.example.toml`: 10/10 checks passed (3 new: `api_loopback_only`, `database`, `runtime_state`; `event_chain` appears once a database exists).
+
+### Still not verified
+NTFS ACLs on the database and key files; service-account operation; a second Windows user reading the key; Python 3.11 on Windows; anything involving a real camera or the network beyond loopback.

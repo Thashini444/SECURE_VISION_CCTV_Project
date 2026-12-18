@@ -31,5 +31,21 @@ Verified result (2026-12-18, Python 3.14.7): `Ran 218 tests`, `OK (skipped=4)`; 
 ## Status of this guide (Phase 02, 2026-12-18)
 - **Only the Phase 01 checks above have been run on Windows.** Every other step is untested, including firewall, ACL, service and installer steps.
 - Real CCTV hardware is untested. Real RTSP/ONVIF support and production authentication are not implemented.
-- DPAPI credential storage is implemented but **unverified** (TEST-WIN-002); the passing suite does not exercise it. Do not store real camera credentials until that test passes and is recorded.
+- DPAPI: a round trip with synthetic values passed on this controller (TEST-WIN-002, 2026-12-18). ACLs, service accounts and other-user behaviour are **unverified**. Do not store real camera credentials until you have decided on ACLs for the data directory.
 - Use `docs/HARDWARE_AND_WINDOWS_VERIFICATION_CHECKLIST.md` for the acceptance procedure. Record actual outputs only.
+
+## Phase 02B runtime (branch `claude/phase-02b-runtime`; offline, loopback only)
+```powershell
+cd <repository root>
+$env:PYTHONPATH="$PWD\src"
+copy config\securevision.example.toml config\securevision.toml   # then edit locally; never commit
+python -m securevision init        # creates data\securevision.db and the DPAPI-protected data\event_hmac_key.dpapi
+python -m securevision token create operator-console   # prints the token ONCE; store it in a password manager
+python -m securevision run         # loopback API; Ctrl+C or `stop` from another console
+python -m securevision status
+python -m securevision events verify
+python -m securevision stop
+```
+- Do not copy, delete or replace `event_hmac_key.dpapi`: the event chain depends on it, and `run` refuses to start without it.
+- Restrict `data\` to your account with NTFS permissions yourself; the software does not set Windows ACLs yet.
+- Cameras are checked by TCP reachability only. No RTSP, ONVIF or credentials are sent, so no camera shows as operational.

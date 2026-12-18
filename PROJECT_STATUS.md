@@ -7,11 +7,22 @@ Last updated: 2026-12-18 (Phase 02 — Secure Camera Connectivity, offline devel
 - `src/securevision/credentials.py` was previously excluded by the `credentials*` pattern in `.gitignore`. A narrow exception (`!src/securevision/credentials.py`) now tracks it. Other credential-named files stay ignored.
 - Verified in a **fresh clone** of the GitHub repository: the file exists, `securevision.credentials` imports, the full suite passes (218 tests, OK, 4 skipped), and a secret scan found only dummy test values and documentation comments.
 
+## Phase 02B Integrated Runtime (branch `claude/phase-02b-runtime`, **uncommitted, awaiting review**)
+Built on the `430ee15` baseline. `main` is unchanged.
+- SQLite persistence (events, health, token metadata, lifecycle records) with migrations, append-only triggers and fail-closed opening (`db.py`).
+- Event hash chain with optional HMAC key protected by DPAPI; `events verify`; idempotent, dry-run capable JSONL import (`eventdb.py`, `keystore.py`).
+- Health persistence with restore (history restored, state reported UNKNOWN until a real poll) (`healthdb.py`, `health.py`).
+- Token authentication with expiry, revocation, per-token rate limiting and audit events (`auth.py`).
+- Integrated runtime with safe startup, unwinding and shutdown, single-instance state file and stop request (`runtime.py`).
+- CLI: `init`, `run`, `status`, `stop`, `token create|list|revoke`, `events verify`, `events import-jsonl` (`commands.py`, `__main__.py`). `doctor` gained database, chain, loopback and runtime-state checks.
+- **Unchanged and still true:** TCP reachability only (no RTSP, ONVIF, Basic or Digest); no physical camera contacted; no TLS; not production authentication; camera registry still JSON.
+- **TEST-WIN-002 passed** (DPAPI round trip with synthetic values on this Windows 11 controller). ACLs, service accounts and junction behaviour remain unverified.
+
 ## Overall state
 - Phase 01 (Project Foundation): **complete**, reviewed and hardened (`docs/SECURITY_REVIEW_PHASE01.md`).
 - Phase 02 (Secure Camera Connectivity): **offline development substantially implemented; not classified as "PHASE 02 OFFLINE IMPLEMENTATION COMPLETE"** because the remaining items below are not implemented. That classification needs the owner's decision. No physical camera, external network, router, firewall or external service was touched.
 - Production readiness: **not ready**. No CCTV hardware. No production authentication. No separate independent security review.
-- Windows 11: the offline test suite and `doctor` have been **run and passed on the local controller** (Python 3.14.7). This is limited verification. **DPAPI itself remains unverified**, as do NTFS junction behaviour, ACLs and firewall scope. See `TEST_REGISTER.md`.
+- Windows 11: the offline test suite and `doctor` have been **run on the local controller** (Python 3.14.7). The DPAPI round trip passed once with synthetic values (TEST-WIN-002); NTFS junction behaviour, ACLs, service accounts and firewall scope remain unverified. See `TEST_REGISTER.md`.
 
 ## Implemented (offline)
 | Area | Status | Evidence |
@@ -28,6 +39,7 @@ Last updated: 2026-12-18 (Phase 02 — Secure Camera Connectivity, offline devel
 | Verification checklist for Windows and hardware | Written; **every item PENDING** | `docs/HARDWARE_AND_WINDOWS_VERIFICATION_CHECKLIST.md` |
 
 ## Test status
+- **Phase 02B branch (2026-12-18, Windows 11):** 359 tests. Python 3.13.15 and 3.14.7: `OK (skipped=7)`, three full runs each. Skips: 4 POSIX-only plus 3 off-Windows DPAPI tests. A pre-existing Windows flake in `test_api.ServerLimitTests.test_saturated_server_answers_503_without_queueing` (`WinError 10053`, also on untouched `main`) was fixed in the test only; see `TEST_REGISTER.md`.
 - **Windows 11, Python 3.14.7 (2026-12-18):** `Ran 218 tests`, `OK (skipped=4)`. The 4 skips are POSIX-only tests (symlink and directory-mode checks). Doctor on the example config: **7/7 checks passed**, exit 0. Run from the working copy and again from a fresh clone of `bc4c022`.
 - **Linux workspace:** 218 of 218 pass on Python 3.13.18 and Python 3.11.18 with no skips (`docs/TEST_EVIDENCE_PHASE02.txt`). Python 3.11 (the declared minimum) has not been run on Windows.
 - Windows-only behaviour that the suite does not exercise (DPAPI round trip, junctions, ACLs) is not covered by these results.
@@ -35,9 +47,9 @@ Last updated: 2026-12-18 (Phase 02 — Secure Camera Connectivity, offline devel
 
 ## Not implemented (must stay visible)
 1. **Real RTSP and ONVIF support is unimplemented.** The shipped transport is a TCP reachability probe only. Stages for RTSP authentication and stream verification exist in the state model and are tested with injected transports, but no real camera protocol client exists. Nothing can reach OPERATIONAL on real hardware yet.
-2. **Wiring.** The API, health monitor and event store are not started from configuration or a CLI command.
-3. **Health and events are not persisted** across restarts. Events are written to a local JSON Lines store that is not tamper-evident.
-4. **Production authentication is unimplemented**: no real login, token lifecycle, TLS or rate limiting (SR-14 remains open). The API uses a test-only provider.
+2. **Wiring** (resolved on the Phase 02B branch, not yet merged): `run` starts the API, monitor and event store from configuration.
+3. **Persistence** (resolved on the Phase 02B branch, not yet merged): SQLite health and hash-chained events. Events are tamper-evident only against a party without the HMAC key (see SR-22 limits). No retention design yet; the store only grows.
+4. **Production authentication is unimplemented.** Phase 02B adds database tokens with expiry, revocation and per-token rate limiting, but there is no TLS or local IPC, no identity provider, and any local process can reach the loopback port (SR-14 remains open). The test-only provider is still used by the Phase 02 API tests.
 5. Windows Credential Manager (a second provider). DPAPI is the chosen production provider.
 6. Recording, retention, detection, notification sender, evidence handling (Phases 03–05).
 7. Installer and Windows ACL hardening (Phase 06).

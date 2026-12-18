@@ -27,7 +27,7 @@ import threading
 import time
 from dataclasses import dataclass
 from enum import Enum
-from typing import Callable
+from typing import Callable, Protocol
 
 from .cameras import CameraRegistry, RegistryError, utc_now
 from .config import HealthPolicyConfig
@@ -66,6 +66,14 @@ class _Track:
     was_verified: bool = False  # this camera has been operational since the monitor started
 
 
+class HealthStateStore(Protocol):
+    """Optional persistence for health tracking (see healthdb.SqliteHealthStore)."""
+
+    def save(self, row) -> None: ...  # noqa: ANN001
+
+    def load_all(self) -> dict: ...
+
+
 class CameraHealthMonitor:
     def __init__(
         self,
@@ -75,7 +83,9 @@ class CameraHealthMonitor:
         policy: HealthPolicyConfig,
         monotonic: Callable[[], float] = time.monotonic,
         utc: Callable[[], str] = utc_now,
+        state_store: HealthStateStore | None = None,
     ) -> None:
+        self._state_store = state_store
         self._registry = registry
         self._manager = manager
         self._store = store
@@ -86,6 +96,38 @@ class CameraHealthMonitor:
         self._last_emit: dict[tuple[str, Category], float] = {}
         self._suppressed = 0
         self._lock = threading.RLock()
+
+    def restore(self) -> int:
+        """Reload persisted counters and timestamps. Returns the number of cameras restored.
+
+        The persisted state is NOT reported as live: every restored camera starts UNKNOWN with no
+        failure class until a real poll completes. Raises if the persisted data is malformed.
+        """
+        if self._state_store is None:
+            return 0
+        rows = self._state_store.load_all()
+        with self._lock:
+            for camera_id, row in rows.items():
+                self._tracks[camera_id] = _Track(
+                    consecutive_connectivity_failures=row.consecutive_failures,
+                    last_connected_utc=row.last_connected_utc,
+                    last_stream_verified_utc=row.last_stream_verified_utc,
+                    was_verified=row.was_verified,
+                )
+        return len(rows)
+
+    def _persist(self, camera_id: str, track: "_Track") -> None:
+        if self._state_store is None:
+            return
+        from .healthdb import PersistedHealth
+
+        try:
+            self._state_store.save(PersistedHealth(
+                camera_id, track.state.value, track.failure.value, track.consecutive_connectivity_failures,
+                track.last_connected_utc, track.last_stream_verified_utc, track.was_verified, self._utc(),
+            ))
+        except Exception:  # persistence trouble must not stop monitoring; it is logged, never silent
+            log.error("Health state for camera %s could not be persisted.", camera_id)
 
     @property
     def suppressed_events(self) -> int:
@@ -196,6 +238,7 @@ class CameraHealthMonitor:
                 new_state, failure = HealthState.DEGRADED, FailureClass.CONNECTIVITY
 
             track.state, track.failure = new_state, failure
+            self._persist(cid, track)
             changed = prev != (new_state, failure)
             try:
                 self._registry.set_health(cid, new_state.value, failure.value)
