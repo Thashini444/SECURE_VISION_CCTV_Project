@@ -1,0 +1,50 @@
+# SecureVision example configuration (safe defaults).
+# Copy to config/securevision.toml (git-ignored) and adjust for your site.
+# NEVER place passwords, tokens or keys in this file. Use *_env keys that name
+# an environment variable instead (Phase 02 will add Windows Credential Manager support).
+
+[server]
+# Loopback only by default. Public or wildcard addresses are rejected by the validator.
+listen_host = "127.0.0.1"
+listen_port = 8443
+# Set true ONLY to bind to a private LAN address (e.g. 192.168.10.5) for the controller UI.
+allow_lan_bind = false
+
+[storage]
+# Relative paths are resolved from the project root. Keep them on an encrypted volume.
+recordings_dir = "data/recordings"
+logs_dir = "data/logs"
+retention_days = 30
+# Must remain false. CCTV footage is never stored in the cloud.
+cloud_storage_enabled = false
+
+[notifications]
+# Outbound notifications are disabled by default. When enabled, only the hosts listed
+# below may be contacted, and only over HTTPS. IP literals are rejected (hostnames only).
+enabled = false
+allowed_hosts = []
+
+[health]
+# Consecutive connectivity failures before a camera is reported OFFLINE (failures below this report DEGRADED).
+offline_after_failures = 3
+# Repeated identical events for the same camera and category are suppressed within this window.
+event_cooldown_seconds = 60.0
+# Interval between monitor polls of all enabled cameras.
+poll_interval_seconds = 30.0
+
+[cameras]
+# Destination allowlist. IPv4 networks must be /16 to /30; IPv6 /48 to /120. A camera may only use an address inside one of these PRIVATE
+# networks. Empty = no camera is permitted (fail closed). Configuration control only:
+# the isolated CCTV VLAN itself must be enforced by the switch and host firewall.
+allowed_networks = []
+# Camera registry file (contains credential REFERENCES only, never passwords).
+registry_path = "data/cameras.json"
+# Only "dpapi" (Windows DPAPI) is accepted. Test credential providers are injected in code and cannot be selected here.
+credential_provider = "dpapi"
+connect_timeout_seconds = 5.0
+# Total budget for one connection attempt (monotonic clock), across all stages and retries.
+operation_timeout_seconds = 30.0
+# Bounded retries with exponential backoff. Authentication failures are never retried.
+max_attempts = 3
+backoff_base_seconds = 0.5
+backoff_max_seconds = 8.0

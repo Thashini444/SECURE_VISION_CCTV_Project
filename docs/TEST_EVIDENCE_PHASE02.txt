@@ -1,0 +1,342 @@
+SecureVision Phase 02 (offline) - automated test evidence
+Generated (UTC): 2026-12-18T08:47:47Z
+Hardware: none used. Network: none used. Windows: NOT tested.
+Authoritative result = the unittest summary line 'Ran N tests ... OK/FAILED' for each interpreter.
+(Verbose per-test lines can be interleaved with logger output, so they are not counted here.)
+
+== Python 3.13.18  (python3) ==
+   command: PYTHONPATH=src python3 -m unittest discover -s tests -t . -v
+   exit code: 0
+   Ran 218 tests in 2.436s
+   OK
+
+== Python 3.11.18  (/usr/bin/python3.11) ==
+   command: PYTHONPATH=src /usr/bin/python3.11 -m unittest discover -s tests -t . -v
+   exit code: 0
+   Ran 218 tests in 2.434s
+   OK
+
+== Full verbose output, python3 (3.13) ==
+test_bearer_parser_is_strict (tests.test_api.AuthenticationTests.test_bearer_parser_is_strict) ... ok
+test_failing_provider_denies_rather_than_allows (tests.test_api.AuthenticationTests.test_failing_provider_denies_rather_than_allows) ... auth provider error: RuntimeError
+ok
+test_malformed_authorization_headers_refused (tests.test_api.AuthenticationTests.test_malformed_authorization_headers_refused) ... api authentication refused for /api/v1/cameras
+api authentication refused for /api/v1/cameras
+api authentication refused for /api/v1/cameras
+api authentication refused for /api/v1/cameras
+api authentication refused for /api/v1/cameras
+api authentication refused for /api/v1/cameras
+api authentication refused for /api/v1/cameras
+ok
+test_no_credentials_is_refused_with_challenge (tests.test_api.AuthenticationTests.test_no_credentials_is_refused_with_challenge) ... api authentication refused for /api/v1/cameras
+ok
+test_scope_is_enforced_per_route (tests.test_api.AuthenticationTests.test_scope_is_enforced_per_route) ... ok
+test_test_provider_stores_digests_not_tokens (tests.test_api.AuthenticationTests.test_test_provider_stores_digests_not_tokens) ... ok
+test_token_in_query_string_is_not_accepted (tests.test_api.AuthenticationTests.test_token_in_query_string_is_not_accepted) ... ok
+test_unauthenticated_requests_cannot_discover_routes (tests.test_api.AuthenticationTests.test_unauthenticated_requests_cannot_discover_routes) ... api authentication refused for /api/v1/does-not-exist
+ok
+test_unconfigured_provider_denies_everything (tests.test_api.AuthenticationTests.test_unconfigured_provider_denies_everything) ... ok
+test_valid_token_without_scope_is_forbidden (tests.test_api.AuthenticationTests.test_valid_token_without_scope_is_forbidden) ... ok
+test_wrong_token_refused (tests.test_api.AuthenticationTests.test_wrong_token_refused) ... api authentication refused for /api/v1/cameras
+ok
+test_chunked_body_refused (tests.test_api.HostAndRequestShapeTests.test_chunked_body_refused) ... ok
+test_dns_rebinding_host_refused (tests.test_api.HostAndRequestShapeTests.test_dns_rebinding_host_refused) ... ok
+test_localhost_host_accepted (tests.test_api.HostAndRequestShapeTests.test_localhost_host_accepted) ... ok
+test_missing_host_refused (tests.test_api.HostAndRequestShapeTests.test_missing_host_refused) ... ok
+test_path_tricks_refused (tests.test_api.HostAndRequestShapeTests.test_path_tricks_refused) ... ok
+test_query_string_refused (tests.test_api.HostAndRequestShapeTests.test_query_string_refused) ... ok
+test_request_body_refused (tests.test_api.HostAndRequestShapeTests.test_request_body_refused) ... ok
+test_safe_error_body_for_internal_failure (tests.test_api.HostAndRequestShapeTests.test_safe_error_body_for_internal_failure) ... api internal error: RuntimeError
+ok
+test_wrong_port_host_refused (tests.test_api.HostAndRequestShapeTests.test_wrong_port_host_refused) ... ok
+test_browser_origin_refused_even_with_valid_token (tests.test_api.MethodAndBrowserDefenceTests.test_browser_origin_refused_even_with_valid_token) ... ok
+test_cross_site_fetch_metadata_refused (tests.test_api.MethodAndBrowserDefenceTests.test_cross_site_fetch_metadata_refused) ... ok
+test_no_cors_headers_ever (tests.test_api.MethodAndBrowserDefenceTests.test_no_cors_headers_ever) ... ok
+test_same_origin_fetch_metadata_none_is_accepted (tests.test_api.MethodAndBrowserDefenceTests.test_same_origin_fetch_metadata_none_is_accepted) ... ok
+test_security_headers_present_on_success (tests.test_api.MethodAndBrowserDefenceTests.test_security_headers_present_on_success) ... ok
+test_write_methods_refused (tests.test_api.MethodAndBrowserDefenceTests.test_write_methods_refused) ... ok
+test_camera_list_is_served_to_authorised_reader (tests.test_api.ReadOnlyDataTests.test_camera_list_is_served_to_authorised_reader) ... ok
+test_events_endpoint_returns_bounded_list (tests.test_api.ReadOnlyDataTests.test_events_endpoint_returns_bounded_list) ... ok
+test_malformed_camera_identifier_returns_not_found_not_crash (tests.test_api.ReadOnlyDataTests.test_malformed_camera_identifier_returns_not_found_not_crash) ... ok
+test_no_write_or_configuration_routes_exist (tests.test_api.ReadOnlyDataTests.test_no_write_or_configuration_routes_exist) ... ok
+test_responses_never_contain_credential_references_or_stream_paths (tests.test_api.ReadOnlyDataTests.test_responses_never_contain_credential_references_or_stream_paths) ... ok
+test_single_camera_and_health (tests.test_api.ReadOnlyDataTests.test_single_camera_and_health) ... ok
+test_unknown_camera_returns_not_found (tests.test_api.ReadOnlyDataTests.test_unknown_camera_returns_not_found) ... ok
+test_hostname_bind_refused (tests.test_api.ServerLimitTests.test_hostname_bind_refused) ... ok
+test_non_loopback_bind_refused (tests.test_api.ServerLimitTests.test_non_loopback_bind_refused) ... ok
+test_privileged_or_out_of_range_port_refused (tests.test_api.ServerLimitTests.test_privileged_or_out_of_range_port_refused) ... ok
+test_request_timeout_closes_stalled_connection (tests.test_api.ServerLimitTests.test_request_timeout_closes_stalled_connection) ... ok
+test_saturated_server_answers_503_without_queueing (tests.test_api.ServerLimitTests.test_saturated_server_answers_503_without_queueing) ... api internal error: BrokenPipeError
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 39632)
+Traceback (most recent call last):
+  File "/home/claude/SecureVision/src/securevision/api.py", line 187, in _guarded
+    fn()
+    ~~^^
+  File "/home/claude/SecureVision/src/securevision/api.py", line 197, in _handle_get
+    return self._reply(400, {"error": "invalid_host"})
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/SecureVision/src/securevision/api.py", line 239, in _reply
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+BrokenPipeError: [Errno 32] Broken pipe
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/server.py", line 451, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/server.py", line 439, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/claude/SecureVision/src/securevision/api.py", line 178, in do_GET
+    self._guarded(self._handle_get)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/home/claude/SecureVision/src/securevision/api.py", line 190, in _guarded
+    self._reply(500, {"error": "internal_error"})
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/SecureVision/src/securevision/api.py", line 238, in _reply
+    self.end_headers()
+    ~~~~~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/server.py", line 553, in end_headers
+    self.flush_headers()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/server.py", line 557, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+ok
+test_server_start_twice_refused (tests.test_api.ServerLimitTests.test_server_start_twice_refused) ... ok
+test_approved_address_accepted (tests.test_cameras.DestinationTests.test_approved_address_accepted) ... ok
+test_malformed_addresses_rejected (tests.test_cameras.DestinationTests.test_malformed_addresses_rejected) ... ok
+test_outside_approved_network_rejected (tests.test_cameras.DestinationTests.test_outside_approved_network_rejected) ... ok
+test_public_loopback_and_special_addresses_rejected (tests.test_cameras.DestinationTests.test_public_loopback_and_special_addresses_rejected) ... ok
+test_corrupt_or_wrong_schema_rejected (tests.test_cameras.PersistenceTests.test_corrupt_or_wrong_schema_rejected) ... ok
+test_duplicate_in_file_rejected (tests.test_cameras.PersistenceTests.test_duplicate_in_file_rejected) ... ok
+test_missing_file_loads_empty_registry (tests.test_cameras.PersistenceTests.test_missing_file_loads_empty_registry) ... ok
+test_round_trip_and_no_secret_material_on_disk (tests.test_cameras.PersistenceTests.test_round_trip_and_no_secret_material_on_disk) ... ok
+test_tampered_file_with_unapproved_ip_is_rejected (tests.test_cameras.PersistenceTests.test_tampered_file_with_unapproved_ip_is_rejected) ... ok
+test_add_and_get_with_metadata_and_timestamps (tests.test_cameras.RegistryTests.test_add_and_get_with_metadata_and_timestamps) ... ok
+test_duplicate_identifier_rejected (tests.test_cameras.RegistryTests.test_duplicate_identifier_rejected) ... ok
+test_embedded_credentials_and_urls_rejected (tests.test_cameras.RegistryTests.test_embedded_credentials_and_urls_rejected) ... ok
+test_empty_allowlist_permits_no_camera (tests.test_cameras.RegistryTests.test_empty_allowlist_permits_no_camera) ... ok
+test_invalid_identifiers_rejected (tests.test_cameras.RegistryTests.test_invalid_identifiers_rejected) ... ok
+test_missing_credential_ref_rejected (tests.test_cameras.RegistryTests.test_missing_credential_ref_rejected) ... ok
+test_remove_and_unknown_lookup (tests.test_cameras.RegistryTests.test_remove_and_unknown_lookup) ... ok
+test_set_health_records_check_time (tests.test_cameras.RegistryTests.test_set_health_records_check_time) ... ok
+test_unapproved_destination_rejected_on_add (tests.test_cameras.RegistryTests.test_unapproved_destination_rejected_on_add) ... ok
+test_update_changes_timestamp_and_revalidates (tests.test_cameras.RegistryTests.test_update_changes_timestamp_and_revalidates) ... ok
+test_cloud_storage_cannot_be_enabled (tests.test_config.ConfigTests.test_cloud_storage_cannot_be_enabled) ... ok
+test_empty_mapping_uses_defaults (tests.test_config.ConfigTests.test_empty_mapping_uses_defaults) ... ok
+test_example_config_loads_with_secure_defaults (tests.test_config.ConfigTests.test_example_config_loads_with_secure_defaults) ... ok
+test_lan_ip_requires_explicit_flag (tests.test_config.ConfigTests.test_lan_ip_requires_explicit_flag) ... ok
+test_literal_secrets_rejected (tests.test_config.ConfigTests.test_literal_secrets_rejected) ... ok
+test_missing_and_malformed_files (tests.test_config.ConfigTests.test_missing_and_malformed_files) ... ok
+test_notification_hosts_validated (tests.test_config.ConfigTests.test_notification_hosts_validated) ... ok
+test_notifications_require_allowlist_when_enabled (tests.test_config.ConfigTests.test_notifications_require_allowlist_when_enabled) ... ok
+test_public_ip_rejected_even_with_lan_flag (tests.test_config.ConfigTests.test_public_ip_rejected_even_with_lan_flag) ... ok
+test_retention_bounds (tests.test_config.ConfigTests.test_retention_bounds) ... ok
+test_secret_env_reference_allowed_by_secret_check (tests.test_config.ConfigTests.test_secret_env_reference_allowed_by_secret_check) ... ok
+test_secret_env_reference_must_be_env_style (tests.test_config.ConfigTests.test_secret_env_reference_must_be_env_style) ... ok
+test_unknown_keys_and_sections_rejected (tests.test_config.ConfigTests.test_unknown_keys_and_sections_rejected) ... ok
+test_wildcard_bind_rejected (tests.test_config.ConfigTests.test_wildcard_bind_rejected) ... ok
+test_schedule_is_exponential_and_capped (tests.test_connection.BackoffAndTcpTests.test_schedule_is_exponential_and_capped) ... ok
+test_tcp_transport_cannot_authenticate_or_verify (tests.test_connection.BackoffAndTcpTests.test_tcp_transport_cannot_authenticate_or_verify) ... ok
+test_tcp_transport_reports_closed_loopback_port (tests.test_connection.BackoffAndTcpTests.test_tcp_transport_reports_closed_loopback_port) ... ok
+test_cancel_during_tcp_stage_stops_before_next_attempt (tests.test_connection.CancellationAndShutdownTests.test_cancel_during_tcp_stage_stops_before_next_attempt) ... camera=lobby-01 attempt=1 stage=tcp result=unreachable retry_in=0.50s
+ok
+test_cancel_interrupts_pending_backoff (tests.test_connection.CancellationAndShutdownTests.test_cancel_interrupts_pending_backoff) ... camera=lobby-01 attempt=1 stage=tcp result=unreachable retry_in=0.50s
+ok
+test_cancel_with_no_active_attempt_is_a_noop (tests.test_connection.CancellationAndShutdownTests.test_cancel_with_no_active_attempt_is_a_noop) ... ok
+test_disconnect_closes_operational_session_once (tests.test_connection.CancellationAndShutdownTests.test_disconnect_closes_operational_session_once) ... ok
+test_disconnect_during_authentication_closes_handle_on_store (tests.test_connection.CancellationAndShutdownTests.test_disconnect_during_authentication_closes_handle_on_store) ... ok
+test_disconnect_during_verification_wins (tests.test_connection.CancellationAndShutdownTests.test_disconnect_during_verification_wins) ... ok
+test_shutdown_closes_everything_and_refuses_new_attempts (tests.test_connection.CancellationAndShutdownTests.test_shutdown_closes_everything_and_refuses_new_attempts) ... ok
+test_close_failure_is_contained (tests.test_connection.CredentialSafetyTests.test_close_failure_is_contained) ... error while closing transport handle: OSError
+ok
+test_malformed_transport_return_becomes_error (tests.test_connection.CredentialSafetyTests.test_malformed_transport_return_becomes_error) ... camera=lobby-01 attempt=1 stage=tcp result=error retry_in=0.50s
+camera=lobby-01 attempt=2 stage=tcp result=error retry_in=1.00s
+ok
+test_password_absent_from_results_and_logs_on_auth_failure (tests.test_connection.CredentialSafetyTests.test_password_absent_from_results_and_logs_on_auth_failure) ... ok
+test_transport_exception_does_not_leak_its_message (tests.test_connection.CredentialSafetyTests.test_transport_exception_does_not_leak_its_message) ... ok
+test_camera_removed_mid_attempt_aborts (tests.test_connection.DestinationTests.test_camera_removed_mid_attempt_aborts) ... ok
+test_destination_changed_mid_attempt_aborts (tests.test_connection.DestinationTests.test_destination_changed_mid_attempt_aborts) ... camera=lobby-01 destination changed during attempt; aborting
+ok
+test_destination_outside_policy_is_never_contacted (tests.test_connection.DestinationTests.test_destination_outside_policy_is_never_contacted) ... camera=lobby-01 destination not approved; refusing contact
+ok
+test_disabled_camera_never_contacted (tests.test_connection.DestinationTests.test_disabled_camera_never_contacted) ... ok
+test_missing_credential_fails_closed_without_contact (tests.test_connection.DestinationTests.test_missing_credential_fails_closed_without_contact) ... ok
+test_unknown_camera_raises_before_any_contact (tests.test_connection.DestinationTests.test_unknown_camera_raises_before_any_contact) ... ok
+test_duplicate_connect_while_active_is_refused_without_contact (tests.test_connection.DuplicateAndConcurrencyTests.test_duplicate_connect_while_active_is_refused_without_contact) ... ok
+test_many_concurrent_requests_produce_one_attempt (tests.test_connection.DuplicateAndConcurrencyTests.test_many_concurrent_requests_produce_one_attempt) ... ok
+test_auth_failure_is_not_operational_and_closes_nothing_leaked (tests.test_connection.HappyPathAndStagesTests.test_auth_failure_is_not_operational_and_closes_nothing_leaked) ... ok
+test_operational_only_after_all_three_stages (tests.test_connection.HappyPathAndStagesTests.test_operational_only_after_all_three_stages) ... ok
+test_stream_unavailable_closes_authenticated_handle (tests.test_connection.HappyPathAndStagesTests.test_stream_unavailable_closes_authenticated_handle) ... ok
+test_tcp_reachable_only_is_never_operational (tests.test_connection.HappyPathAndStagesTests.test_tcp_reachable_only_is_never_operational) ... ok
+test_unsupported_stream_verification_is_not_operational (tests.test_connection.HappyPathAndStagesTests.test_unsupported_stream_verification_is_not_operational) ... ok
+test_authentication_never_retried (tests.test_connection.RetryAndTimeoutTests.test_authentication_never_retried) ... ok
+test_bounded_retries_with_exponential_backoff (tests.test_connection.RetryAndTimeoutTests.test_bounded_retries_with_exponential_backoff) ... camera=lobby-01 attempt=1 stage=tcp result=unreachable retry_in=0.50s
+camera=lobby-01 attempt=2 stage=tcp result=unreachable retry_in=1.00s
+ok
+test_budget_uses_monotonic_clock_not_wall_time (tests.test_connection.RetryAndTimeoutTests.test_budget_uses_monotonic_clock_not_wall_time) ... ok
+test_operation_budget_stops_retries_before_attempt_limit (tests.test_connection.RetryAndTimeoutTests.test_operation_budget_stops_retries_before_attempt_limit) ... camera=lobby-01 attempt=1 stage=tcp result=unreachable retry_in=0.50s
+camera=lobby-01 attempt=2 stage=tcp result=unreachable retry_in=0.50s
+ok
+test_retry_limit_never_exceeded_even_if_transport_keeps_failing (tests.test_connection.RetryAndTimeoutTests.test_retry_limit_never_exceeded_even_if_transport_keeps_failing) ... camera=lobby-01 attempt=1 stage=tcp result=timeout retry_in=0.50s
+ok
+test_retry_succeeds_on_later_attempt (tests.test_connection.RetryAndTimeoutTests.test_retry_succeeds_on_later_attempt) ... camera=lobby-01 attempt=1 stage=tcp result=timeout retry_in=0.50s
+ok
+test_build_provider_fails_closed_for_unknown_or_mock_names (tests.test_credentials.DpapiProviderTests.test_build_provider_fails_closed_for_unknown_or_mock_names) ... ok
+test_refuses_to_run_off_windows (tests.test_credentials.DpapiProviderTests.test_refuses_to_run_off_windows) ... ok
+test_credential_is_immutable (tests.test_credentials.MockProviderTests.test_credential_is_immutable) ... ok
+test_invalid_reference_in_constructor_rejected (tests.test_credentials.MockProviderTests.test_invalid_reference_in_constructor_rejected) ... ok
+test_malformed_reference_rejected (tests.test_credentials.MockProviderTests.test_malformed_reference_rejected) ... ok
+test_password_never_in_repr_or_str (tests.test_credentials.MockProviderTests.test_password_never_in_repr_or_str) ... ok
+test_password_not_in_exception_text (tests.test_credentials.MockProviderTests.test_password_not_in_exception_text) ... ok
+test_returns_credential_for_known_reference (tests.test_credentials.MockProviderTests.test_returns_credential_for_known_reference) ... ok
+test_unknown_reference_fails_closed (tests.test_credentials.MockProviderTests.test_unknown_reference_fails_closed) ... ok
+test_example_config_passes_all_checks (tests.test_doctor.DoctorTests.test_example_config_passes_all_checks) ... ok
+test_insecure_config_fails_doctor (tests.test_doctor.DoctorTests.test_insecure_config_fails_doctor) ... ok
+test_automated_code_cannot_create_confirmed_incident (tests.test_events.EventModelTests.test_automated_code_cannot_create_confirmed_incident) ... ok
+test_event_has_unique_id_utc_timestamp_and_lifecycle (tests.test_events.EventModelTests.test_event_has_unique_id_utc_timestamp_and_lifecycle) ... ok
+test_invalid_camera_identifier_rejected (tests.test_events.EventModelTests.test_invalid_camera_identifier_rejected) ... ok
+test_malformed_record_rejected (tests.test_events.EventModelTests.test_malformed_record_rejected) ... ok
+test_observation_and_suspicion_are_distinct_levels (tests.test_events.EventModelTests.test_observation_and_suspicion_are_distinct_levels) ... ok
+test_record_round_trip (tests.test_events.EventModelTests.test_record_round_trip) ... ok
+test_system_source_identifier_is_allowed (tests.test_events.EventModelTests.test_system_source_identifier_is_allowed) ... ok
+test_append_and_read_newest_first (tests.test_events.EventStoreTests.test_append_and_read_newest_first) ... ok
+test_confirmation_record_supersedes_original_on_read (tests.test_events.EventStoreTests.test_confirmation_record_supersedes_original_on_read) ... ok
+test_damaged_lines_are_skipped (tests.test_events.EventStoreTests.test_damaged_lines_are_skipped) ... ok
+test_event_file_is_owner_only_on_posix (tests.test_events.EventStoreTests.test_event_file_is_owner_only_on_posix) ... ok
+test_limit_bounds_enforced (tests.test_events.EventStoreTests.test_limit_bounds_enforced) ... ok
+test_rotation_with_zero_backups_keeps_only_current_file (tests.test_events.EventStoreTests.test_rotation_with_zero_backups_keeps_only_current_file) ... ok
+test_storage_is_bounded_under_sustained_writes (tests.test_events.EventStoreTests.test_storage_is_bounded_under_sustained_writes) ... ok
+test_store_is_documented_as_not_tamper_evident (tests.test_events.EventStoreTests.test_store_is_documented_as_not_tamper_evident) ... ok
+test_store_parameters_validated (tests.test_events.EventStoreTests.test_store_parameters_validated) ... ok
+test_store_reopens_and_counts_existing_records (tests.test_events.EventStoreTests.test_store_reopens_and_counts_existing_records) ... ok
+test_invalid_keys_rejected (tests.test_events.EvidenceSanitisationTests.test_invalid_keys_rejected) ... ok
+test_non_string_values_are_stringified (tests.test_events.EvidenceSanitisationTests.test_non_string_values_are_stringified) ... ok
+test_secrets_in_evidence_are_redacted (tests.test_events.EvidenceSanitisationTests.test_secrets_in_evidence_are_redacted) ... ok
+test_too_many_items_rejected (tests.test_events.EvidenceSanitisationTests.test_too_many_items_rejected) ... ok
+test_values_are_truncated (tests.test_events.EvidenceSanitisationTests.test_values_are_truncated) ... ok
+test_confirmation_creates_new_record_and_leaves_original_unchanged (tests.test_events.OperatorConfirmationTests.test_confirmation_creates_new_record_and_leaves_original_unchanged) ... ok
+test_confirmation_requires_valid_operator_identifier (tests.test_events.OperatorConfirmationTests.test_confirmation_requires_valid_operator_identifier) ... ok
+test_only_suspected_threats_can_be_confirmed (tests.test_events.OperatorConfirmationTests.test_only_suspected_threats_can_be_confirmed) ... ok
+test_authentication_failure_after_verified_operation_is_suspected_not_confirmed (tests.test_health.ClassificationTests.test_authentication_failure_after_verified_operation_is_suspected_not_confirmed) ... ok
+test_authentication_failure_before_verification_is_observation_only (tests.test_health.ClassificationTests.test_authentication_failure_before_verification_is_observation_only) ... ok
+test_connectivity_failures_never_produce_suspected_or_confirmed_events (tests.test_health.ClassificationTests.test_connectivity_failures_never_produce_suspected_or_confirmed_events) ... ok
+test_credential_unavailable_is_configuration_observation (tests.test_health.ClassificationTests.test_credential_unavailable_is_configuration_observation) ... ok
+test_monitor_never_produces_confirmed_incidents_across_scenarios (tests.test_health.ClassificationTests.test_monitor_never_produces_confirmed_incidents_across_scenarios) ... ok
+test_stream_failure_is_stream_observation (tests.test_health.ClassificationTests.test_stream_failure_is_stream_observation) ... ok
+test_unauthorized_destination_is_suspected_policy_violation_and_offline (tests.test_health.ClassificationTests.test_unauthorized_destination_is_suspected_policy_violation_and_offline) ... ok
+test_camera_removed_during_poll_is_skipped (tests.test_health.PollingTests.test_camera_removed_during_poll_is_skipped) ... ok
+test_disabled_camera_is_not_contacted_during_poll (tests.test_health.PollingTests.test_disabled_camera_is_not_contacted_during_poll) ... ok
+test_poll_once_queries_enabled_cameras_and_marks_connecting (tests.test_health.PollingTests.test_poll_once_queries_enabled_cameras_and_marks_connecting) ... ok
+test_snapshot_for_unknown_camera_is_neutral (tests.test_health.PollingTests.test_snapshot_for_unknown_camera_is_neutral) ... ok
+test_double_start_refused_and_stop_is_idempotent (tests.test_health.ServiceLifecycleTests.test_double_start_refused_and_stop_is_idempotent) ... health poll failed: IndexError
+ok
+test_interval_bounds_enforced (tests.test_health.ServiceLifecycleTests.test_interval_bounds_enforced) ... ok
+test_poll_exception_does_not_kill_the_loop (tests.test_health.ServiceLifecycleTests.test_poll_exception_does_not_kill_the_loop) ... ok
+test_service_polls_then_stops_and_calls_shutdown_hook (tests.test_health.ServiceLifecycleTests.test_service_polls_then_stops_and_calls_shutdown_hook) ... ok
+test_already_active_and_cancelled_do_not_change_state (tests.test_health.StateTransitionTests.test_already_active_and_cancelled_do_not_change_state) ... ok
+test_connectivity_failures_degrade_then_go_offline_at_threshold (tests.test_health.StateTransitionTests.test_connectivity_failures_degrade_then_go_offline_at_threshold) ... ok
+test_disabled_camera_reports_disabled (tests.test_health.StateTransitionTests.test_disabled_camera_reports_disabled) ... ok
+test_operational_result_sets_online_with_both_timestamps (tests.test_health.StateTransitionTests.test_operational_result_sets_online_with_both_timestamps) ... ok
+test_recovery_from_offline_to_online_emits_recovery_event (tests.test_health.StateTransitionTests.test_recovery_from_offline_to_online_emits_recovery_event) ... ok
+test_success_resets_failure_counter (tests.test_health.StateTransitionTests.test_success_resets_failure_counter) ... ok
+test_tcp_only_never_reports_online (tests.test_health.StateTransitionTests.test_tcp_only_never_reports_online) ... ok
+test_cooldown_is_per_camera (tests.test_health.ThresholdAndSuppressionTests.test_cooldown_is_per_camera) ... ok
+test_cooldown_suppresses_flapping_events_and_counts_them (tests.test_health.ThresholdAndSuppressionTests.test_cooldown_suppresses_flapping_events_and_counts_them) ... ok
+test_event_emitted_again_after_cooldown_expires (tests.test_health.ThresholdAndSuppressionTests.test_event_emitted_again_after_cooldown_expires) ... ok
+test_transition_events_only_not_per_repeated_failure (tests.test_health.ThresholdAndSuppressionTests.test_transition_events_only_not_per_repeated_failure) ... ok
+test_cameras_accepts_private_lan (tests.test_phase01_security_regressions.ConfigBypassRegressionTests.test_cameras_accepts_private_lan) ... ok
+test_cameras_rejects_public_and_overbroad_networks (tests.test_phase01_security_regressions.ConfigBypassRegressionTests.test_cameras_rejects_public_and_overbroad_networks) ... ok
+test_cameras_section_defaults_to_no_permitted_networks (tests.test_phase01_security_regressions.ConfigBypassRegressionTests.test_cameras_section_defaults_to_no_permitted_networks) ... ok
+test_credential_provider_name_not_mistaken_for_secret (tests.test_phase01_security_regressions.ConfigBypassRegressionTests.test_credential_provider_name_not_mistaken_for_secret) ... ok
+test_notification_ip_literal_rejected (tests.test_phase01_security_regressions.ConfigBypassRegressionTests.test_notification_ip_literal_rejected) ... ok
+test_private_slash_eight_is_refused_as_overly_broad (tests.test_phase01_security_regressions.ConfigBypassRegressionTests.test_private_slash_eight_is_refused_as_overly_broad) ... ok
+test_timing_bounds_enforced (tests.test_phase01_security_regressions.ConfigBypassRegressionTests.test_timing_bounds_enforced) ... ok
+test_unknown_provider_rejected (tests.test_phase01_security_regressions.ConfigBypassRegressionTests.test_unknown_provider_rejected) ... ok
+test_unspecified_ipv6_written_in_full_is_rejected_even_with_lan_flag (tests.test_phase01_security_regressions.ConfigBypassRegressionTests.test_unspecified_ipv6_written_in_full_is_rejected_even_with_lan_flag) ... ok
+test_credential_key_masked (tests.test_phase01_security_regressions.RedactionRegressionTests.test_credential_key_masked) ... ok
+test_json_style_secret_masked (tests.test_phase01_security_regressions.RedactionRegressionTests.test_json_style_secret_masked) ... ok
+test_password_containing_at_sign_fully_masked (tests.test_phase01_security_regressions.RedactionRegressionTests.test_password_containing_at_sign_fully_masked) ... ok
+test_password_containing_slash_fully_masked (tests.test_phase01_security_regressions.RedactionRegressionTests.test_password_containing_slash_fully_masked) ... ok
+test_traceback_text_is_redacted (tests.test_phase01_security_regressions.RedactionRegressionTests.test_traceback_text_is_redacted) ... ERROR camera failure
+Traceback (most recent call last):
+  File "/home/claude/SecureVision/tests/test_phase01_security_regressions.py", line 95, in test_traceback_text_is_redacted
+    raise RuntimeError("connect failed for rtsp://viewer:***REDACTED***@10.0.0.9/live")
+RuntimeError: connect failed for rtsp://viewer:***REDACTED***@10.0.0.9/live
+ok
+test_upper_case_key_masked (tests.test_phase01_security_regressions.RedactionRegressionTests.test_upper_case_key_masked) ... ok
+test_ipv4_bounds_inclusive (tests.test_phase02_security_review.AllowlistBreadthTests.test_ipv4_bounds_inclusive) ... ok
+test_ipv6_bounds (tests.test_phase02_security_review.AllowlistBreadthTests.test_ipv6_bounds) ... ok
+test_overly_broad_ipv4_networks_rejected (tests.test_phase02_security_review.AllowlistBreadthTests.test_overly_broad_ipv4_networks_rejected) ... ok
+test_public_ipv6_network_rejected (tests.test_phase02_security_review.AllowlistBreadthTests.test_public_ipv6_network_rejected) ... ok
+test_mapped_address_normalised_and_accepted_under_ipv4_allowlist (tests.test_phase02_security_review.IpDestinationTests.test_mapped_address_normalised_and_accepted_under_ipv4_allowlist) ... ok
+test_mapped_loopback_and_link_local_refused (tests.test_phase02_security_review.IpDestinationTests.test_mapped_loopback_and_link_local_refused) ... ok
+test_mapped_public_address_refused_even_with_ipv6_allowlist (tests.test_phase02_security_review.IpDestinationTests.test_mapped_public_address_refused_even_with_ipv6_allowlist) ... ok
+test_registry_stores_normalised_address (tests.test_phase02_security_review.IpDestinationTests.test_registry_stores_normalised_address) ... ok
+test_special_addresses_refused (tests.test_phase02_security_review.IpDestinationTests.test_special_addresses_refused) ... ok
+test_configuration_cannot_select_mock (tests.test_phase02_security_review.ProductionMockBoundaryTests.test_configuration_cannot_select_mock) ... ok
+test_default_configuration_selects_dpapi (tests.test_phase02_security_review.ProductionMockBoundaryTests.test_default_configuration_selects_dpapi) ... ok
+test_example_configuration_does_not_reference_mock_as_a_value (tests.test_phase02_security_review.ProductionMockBoundaryTests.test_example_configuration_does_not_reference_mock_as_a_value) ... ok
+test_factory_cannot_produce_mock (tests.test_phase02_security_review.ProductionMockBoundaryTests.test_factory_cannot_produce_mock) ... ok
+test_mock_not_in_provider_schema (tests.test_phase02_security_review.ProductionMockBoundaryTests.test_mock_not_in_provider_schema) ... ok
+test_mock_provider_still_available_for_injection (tests.test_phase02_security_review.ProductionMockBoundaryTests.test_mock_provider_still_available_for_injection) ... ok
+test_camera_count_is_bounded (tests.test_phase02_security_review.RegistryResourceTests.test_camera_count_is_bounded) ... ok
+test_concurrent_adds_are_consistent (tests.test_phase02_security_review.RegistryResourceTests.test_concurrent_adds_are_consistent) ... ok
+test_oversized_registry_file_rejected_before_parsing (tests.test_phase02_security_review.RegistryResourceTests.test_oversized_registry_file_rejected_before_parsing) ... ok
+test_registry_file_with_too_many_entries_rejected (tests.test_phase02_security_review.RegistryResourceTests.test_registry_file_with_too_many_entries_rejected) ... ok
+test_credential_equality_does_not_involve_password (tests.test_phase02_security_review.SecretChainingTests.test_credential_equality_does_not_involve_password) ... ok
+test_dpapi_source_uses_chainless_raises (tests.test_phase02_security_review.SecretChainingTests.test_dpapi_source_uses_chainless_raises) ... ok
+test_mock_failure_does_not_chain_cause (tests.test_phase02_security_review.SecretChainingTests.test_mock_failure_does_not_chain_cause) ... ok
+test_no_bare_wildcard_bind_literal_in_source (tests.test_phase02_security_review.StaticGuardTests.test_no_bare_wildcard_bind_literal_in_source) ... ok
+test_no_forbidden_capabilities_in_source (tests.test_phase02_security_review.StaticGuardTests.test_no_forbidden_capabilities_in_source) ... ok
+test_names_that_only_contain_reserved_words_are_allowed (tests.test_phase02_security_review.WindowsDeviceNameTests.test_names_that_only_contain_reserved_words_are_allowed) ... ok
+test_path_separators_and_traversal_rejected (tests.test_phase02_security_review.WindowsDeviceNameTests.test_path_separators_and_traversal_rejected) ... ok
+test_reserved_device_names_rejected (tests.test_phase02_security_review.WindowsDeviceNameTests.test_reserved_device_names_rejected) ... ok
+test_trailing_dot_rejected (tests.test_phase02_security_review.WindowsDeviceNameTests.test_trailing_dot_rejected) ... ok
+test_file_log_is_redacted_and_local (tests.test_redaction_paths_logging.LoggingTests.test_file_log_is_redacted_and_local) ... INFO open rtsp://viewer:***REDACTED***@10.0.0.5/live password=***REDACTED***
+ok
+test_private_dir_permissions_posix (tests.test_redaction_paths_logging.PathTests.test_private_dir_permissions_posix) ... ok
+test_symlink_escape_rejected (tests.test_redaction_paths_logging.PathTests.test_symlink_escape_rejected) ... ok
+test_traversal_rejected (tests.test_redaction_paths_logging.PathTests.test_traversal_rejected) ... ok
+test_authorization_header_masked (tests.test_redaction_paths_logging.RedactionTests.test_authorization_header_masked) ... ok
+test_key_value_secrets_masked (tests.test_redaction_paths_logging.RedactionTests.test_key_value_secrets_masked) ... ok
+test_plain_text_untouched (tests.test_redaction_paths_logging.RedactionTests.test_plain_text_untouched) ... ok
+test_url_credentials_masked (tests.test_redaction_paths_logging.RedactionTests.test_url_credentials_masked) ... ok
+
+----------------------------------------------------------------------
+Ran 218 tests in 2.255s
+
+OK
+
+== doctor on example config ==
+[PASS] python_version: Python 3.13.18 (requires >= 3.11)
+[PASS] platform: Linux 6.18.44-fc-v2836 (posix)
+[PASS] config_valid: Loaded and validated /home/claude/SecureVision/config/securevision.example.toml
+[PASS] bind_address: Listen address 127.0.0.1:8443 (loopback only)
+[PASS] cloud_storage_disabled: Cloud storage of footage is disabled
+[PASS] recordings_dir: Writable: /home/claude/SecureVision/data/recordings
+[PASS] logs_dir: Writable: /home/claude/SecureVision/data/logs
+
+7/7 checks passed.
+doctor exit: 0

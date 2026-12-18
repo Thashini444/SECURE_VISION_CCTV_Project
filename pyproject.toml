@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "securevision"
+version = "0.1.0"
+description = "Local-first, secure CCTV security controller"
+requires-python = ">=3.11"
+dependencies = []   # Phase 01: standard library only. Dependencies are added per phase and recorded in DECISION_LOG.md.
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.unittest]
+# Run with: python -m unittest discover -s tests -t . -v

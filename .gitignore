@@ -1,0 +1,42 @@
+# Secrets and local configuration (never commit)
+.env
+.env.*
+!.env.example
+config/securevision.toml
+*.pfx
+*.p12
+*.key
+*.pem
+credentials*
+secrets*
+
+# Sensitive runtime data: CCTV footage, evidence, logs
+data/
+recordings/
+evidence/
+*.mp4
+*.mkv
+*.avi
+*.ts
+*.jpg
+*.png
+logs/
+*.log
+
+# Python / tooling
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
