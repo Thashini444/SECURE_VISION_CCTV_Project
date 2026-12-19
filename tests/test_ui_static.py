@@ -111,9 +111,17 @@ class StaticAssetTests(unittest.TestCase):
     def test_banner_describes_the_optional_rtsp_probe_honestly(self):
         for name in ("login.html", "dashboard.html"):
             content = " ".join(text(STATIC / name).split()).lower()
-            for phrase in ("optional rtsp probe", "receives no video", "no camera is verified operational"):
+            for phrase in ("optional rtsp probe", "never decoded, stored or shown", "fake camera", "no camera is verified operational"):
                 self.assertIn(phrase, content, f"{name}: {phrase}")
             self.assertNotIn("is operational", content.replace("verified operational", ""))
+
+    def test_dashboard_labels_what_the_health_state_means_for_the_stream(self):
+        app = text(STATIC / "app.js")
+        self.assertIn("function streamCheck", app)
+        self.assertIn('"valid frame received"', app)
+        self.assertIn("Stream check", app)
+        self.assertIn("Operational (valid frame received)", app)
+        self.assertNotIn("Verified operational", app)  # the old label implied more than the check proves
 
     def test_background_refresh_does_not_extend_idle_time(self):
         app = text(STATIC / "app.js")

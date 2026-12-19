@@ -7,9 +7,11 @@ OPERATIONAL when the last stage succeeds:
   2. RTSP authentication -- the camera accepts the referenced credentials.
   3. Stream verification -- a video stream is actually available (media received).
 
-A TCP-only transport therefore yields TCP_REACHABLE_ONLY, never OPERATIONAL. The offline RTSP probe
-(``rtsp.py``) stops at the stream description (SDP): it yields RTSP_CAPABLE, which is deliberately NOT
-operational. OPERATIONAL is reserved for a future transport that has set up a stream and received frames.
+A TCP-only transport therefore yields TCP_REACHABLE_ONLY, never OPERATIONAL. The RTSP transport (``rtsp.py``)
+yields RTSP_CAPABLE when it only got as far as the stream description (SDP), which is deliberately NOT
+operational. OPERATIONAL requires stage 3 to return OK, which the RTSP transport does only after SETUP, PLAY and
+one structurally valid video frame (media verification is opt-in). A transport that sets ``probe_only = True``
+closes its own connection when the check ends, so the manager may probe the camera again on the next poll.
 
 Guarantees:
   * Destination is validated before every stage (defence against registry tampering and
@@ -155,6 +157,7 @@ class _Session:
     state: SessionState
     cancel: threading.Event
     handle: object | None = None
+    reusable: bool = False  # True after a probe-only transport verified the stream: no live connection is held
 
 
 WaitFn = Callable[[float, threading.Event], bool]
@@ -203,7 +206,7 @@ class CameraConnectionManager:
             if self._shut_down:
                 return ConnectionResult(camera_id, ConnectionStatus.CANCELLED, SessionState.CLOSED, 0, endpoint, "manager is shut down")
             existing = self._sessions.get(camera_id)
-            if existing is not None and existing.state in _ACTIVE_STATES:
+            if existing is not None and existing.state in _ACTIVE_STATES and not existing.reusable:
                 return ConnectionResult(camera_id, ConnectionStatus.ALREADY_ACTIVE, existing.state, 0, endpoint, "connection already active")
             session = _Session(camera_id, endpoint, SessionState.CONNECTING, threading.Event())
             self._sessions[camera_id] = session
@@ -336,15 +339,22 @@ class CameraConnectionManager:
         verified = self._call(self._transport.verify_stream, auth.handle, budget_for(policy.connect_timeout_seconds))
         if verified.stage is Stage.RTSP_CAPABLE:
             return self._finish(session, ConnectionStatus.RTSP_CAPABLE, attempts, "RTSP answered and SDP advertises video; media not verified")
+        if verified.stage is Stage.AUTH_FAILED:  # credentials refused while setting up the stream: final, never retried
+            return self._finish(session, ConnectionStatus.AUTH_FAILED, attempts, "authentication failed while setting up the stream")
         if verified.stage is not Stage.OK:
             return self._finish(session, ConnectionStatus.STREAM_UNAVAILABLE, attempts, "authenticated but stream not verified")
         # Final transition is checked under the lock: a disconnect during verification must win.
+        release = None
         with self._lock:
             still_live = not session.cancel.is_set() and session.state is not SessionState.CLOSED and not self._shut_down
             if still_live:
                 session.state = SessionState.OPERATIONAL
+                if getattr(self._transport, "probe_only", False):
+                    session.reusable = True
+                    release, session.handle = session.handle, None
         if not still_live:
             return self._finish(session, ConnectionStatus.CANCELLED, attempts, "cancelled during stream verification")
+        self._close_handle(release)  # idempotent; the probe already closed its connection
         log.info("camera=%s endpoint=%s status=operational attempts=%d", camera_id, session.endpoint, attempts)
         return ConnectionResult(camera_id, ConnectionStatus.OPERATIONAL, SessionState.OPERATIONAL, attempts, session.endpoint, "stream verified")
 

@@ -263,6 +263,10 @@ class LoopbackRedirect:
     def __init__(self, inner, port):
         self.inner, self.port = inner, port
 
+    @property
+    def probe_only(self):
+        return getattr(self.inner, "probe_only", False)
+
     def tcp_check(self, address, port, timeout_seconds):
         return self.inner.tcp_check(LOOPBACK, self.port, timeout_seconds)
 
@@ -413,17 +417,27 @@ class StaticGuardTests(unittest.TestCase):
         forbidden = {"urllib", "http", "ssl", "requests", "hashlib", "hmac", "subprocess", "ftplib", "smtplib", "asyncio"}
         self.assertEqual(self.imported_modules() & forbidden, set())
 
-    def test_no_digest_implementation_and_no_media_methods(self):
+    def test_no_digest_no_udp_and_only_the_approved_methods(self):
         code = "\n".join(line for line in self.SRC.splitlines() if not line.lstrip().startswith(("#", '"', "*")))
-        for needle in ('"SETUP"', '"PLAY"', '"TEARDOWN"', "md5", "nonce=", "response="):
+        for needle in ("md5", "nonce=", "response=", "SOCK_DGRAM", "AF_PACKET", "SOCK_RAW", "RECORD", "ANNOUNCE", "SET_PARAMETER"):
             self.assertNotIn(needle, code, needle)
+        tree = ast.parse(self.SRC)
+        methods = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "request" and node.args:
+                first = node.args[0]
+                if isinstance(first, ast.Constant) and isinstance(first.value, str):
+                    methods.add(first.value)
+        self.assertEqual(methods, {"OPTIONS", "DESCRIBE", "SETUP", "PLAY", "TEARDOWN"})
 
-    def test_verify_stream_can_never_report_a_verified_stream(self):
+    def test_stage_ok_is_only_returned_after_a_verified_frame(self):
         tree = ast.parse(self.SRC)
         verify = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "verify_stream")
-        source = ast.get_source_segment(self.SRC, verify)
-        self.assertIn("Stage.RTSP_CAPABLE", source)
-        self.assertNotIn("Stage.OK", source)
+        self.assertNotIn("Stage.OK", ast.get_source_segment(self.SRC, verify))  # SDP-only paths are RTSP_CAPABLE
+        media = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_verify_media_stream")
+        source = ast.get_source_segment(self.SRC, media)
+        self.assertEqual(source.count("Stage.OK"), 1)
+        self.assertLess(source.index("verifier.feed("), source.index("Stage.OK"))
 
     def test_no_hostnames_or_dns_lookups(self):
         self.assertNotIn("getaddrinfo", self.SRC)

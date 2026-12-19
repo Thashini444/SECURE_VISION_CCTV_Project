@@ -1,10 +1,12 @@
 """Integrated runtime: builds and runs the controller from validated configuration.
 
 Scope (DECISION_LOG D-038, D-044 to D-047): loopback API and optional loopback UI; the default transport is
-TCP reachability only. With ``[cameras] transport = "rtsp"`` an offline OPTIONS/DESCRIBE probe is added (opt-in
-Basic auth, no Digest, no SETUP/PLAY, no media; never run against real hardware). No ONVIF, no notifications, no
-internet, no router or firewall changes. A camera can therefore be at most TCP-reachable or ``rtsp_capable``
-(SDP advertises video); none can become OPERATIONAL, which is reserved for received media.
+TCP reachability only. With ``[cameras] transport = "rtsp"`` an OPTIONS/DESCRIBE probe is added (opt-in Basic
+auth, no Digest) and a camera can be ``rtsp_capable`` (SDP advertises video). With ``rtsp_verify_media = true`` the
+probe also runs SETUP/PLAY/TEARDOWN (RTP interleaved on the same TCP connection) and a camera becomes OPERATIONAL
+only after one structurally valid video frame is received (frames are not decoded or kept). All of this is
+verified against the fake camera only; never run against real hardware. No ONVIF, no notifications, no internet,
+no router or firewall changes.
 
 Fail closed: invalid config, a non-loopback bind, a missing or corrupt database, a missing DPAPI key, a broken
 event chain, a bad registry or an unavailable credential provider each stop startup before anything is served.
@@ -256,7 +258,7 @@ class Runtime:
         transport = self._transport
         if transport is None:
             if cfg.cameras.transport == "rtsp":
-                transport = RtspTransport(allow_basic_auth=cfg.cameras.rtsp_allow_basic_auth)
+                transport = RtspTransport(allow_basic_auth=cfg.cameras.rtsp_allow_basic_auth, verify_media=cfg.cameras.rtsp_verify_media)
             else:
                 transport = TcpReachabilityTransport()
         manager = CameraConnectionManager(registry, cfg.cameras, credentials, transport)
@@ -293,7 +295,8 @@ class Runtime:
                     "runtime": {"started_utc": self._started_utc, "uptime_seconds": int(time.monotonic() - started_mono)},
                     "cameras": {"total": len(registry), "by_health": counts, "operational": counts.get("online", 0)},
                     "events": {"count": events.count(), "chain_mode": events.mode, "last_verification": dict(self._verification)},
-                    "transport": "rtsp_options_describe" if cfg.cameras.transport == "rtsp" else "tcp_reachability_only",
+                    "transport": ("rtsp_media_verification" if cfg.cameras.rtsp_verify_media else "rtsp_options_describe")
+                    if cfg.cameras.transport == "rtsp" else "tcp_reachability_only",
                     "authentication": "token_over_loopback_http_no_tls",
                 }
 

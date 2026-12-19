@@ -201,7 +201,7 @@ def cmd_status(ctx: Context) -> int:
         finally:
             db.close()
     if config.cameras.transport == "rtsp":
-        ctx.say("Camera connectivity: TCP plus an RTSP OPTIONS/DESCRIBE probe (best result 'rtsp_capable'); no media is received, ONVIF is not implemented, so no camera is reported operational.")
+        ctx.say("Camera connectivity: TCP plus an RTSP OPTIONS/DESCRIBE probe (best result 'rtsp_capable' unless rtsp_verify_media is on: then one valid frame is required for 'operational'); ONVIF is not implemented.")
     else:
         ctx.say("Camera connectivity: TCP reachability only; RTSP/ONVIF are not implemented, so no camera is reported operational.")
     ctx.say("API authentication: database tokens over loopback HTTP without TLS; not production authentication.")

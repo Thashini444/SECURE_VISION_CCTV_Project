@@ -38,6 +38,22 @@ class RtspConfigTests(unittest.TestCase):
             with self.assertRaises(ConfigError, msg=key):
                 parse_config({"cameras": {"transport": "rtsp", key: "x"}})
 
+    def test_media_verification_is_off_by_default_and_opt_in(self):
+        self.assertFalse(parse_config({}).cameras.rtsp_verify_media)
+        self.assertFalse(parse_config({"cameras": {"transport": "rtsp"}}).cameras.rtsp_verify_media)
+        self.assertTrue(parse_config({"cameras": {"transport": "rtsp", "rtsp_verify_media": True}}).cameras.rtsp_verify_media)
+
+    def test_media_verification_validation(self):
+        for cameras in ({"rtsp_verify_media": True}, {"transport": "tcp", "rtsp_verify_media": True},
+                        {"transport": "rtsp", "rtsp_verify_media": "yes"}, {"transport": "rtsp", "rtsp_verify_media": 1}):
+            with self.assertRaises(ConfigError, msg=cameras):
+                parse_config({"cameras": cameras})
+
+    def test_no_recording_or_frame_storage_settings_exist(self):
+        for key in ("rtsp_record", "rtsp_save_frames", "frame_dir", "rtsp_udp", "rtsp_transport_udp"):
+            with self.assertRaises(ConfigError, msg=key):
+                parse_config({"cameras": {"transport": "rtsp", key: "x"}})
+
     def test_example_config_is_safe_and_valid(self):
         import tomllib
 
@@ -46,6 +62,7 @@ class RtspConfigTests(unittest.TestCase):
         cfg = parse_config(raw)
         self.assertEqual(cfg.cameras.transport, "tcp")
         self.assertFalse(cfg.cameras.rtsp_allow_basic_auth)
+        self.assertFalse(cfg.cameras.rtsp_verify_media)
 
 
 class RtspDoctorTests(unittest.TestCase):
@@ -77,6 +94,22 @@ class RtspDoctorTests(unittest.TestCase):
         self.assertTrue(r.passed)
         self.assertIn("ENABLED", r.detail)
         self.assertIn("clear", r.detail)
+
+    def test_media_verification_is_described(self):
+        off = self.check('[cameras]\ntransport = "rtsp"\nallowed_networks = ["192.168.10.0/24"]\n')
+        self.assertIn("media verification off", off.detail)
+        self.assertIn("never operational", off.detail)
+        on = self.check('[cameras]\ntransport = "rtsp"\nrtsp_verify_media = true\nallowed_networks = ["192.168.10.0/24"]\n')
+        self.assertTrue(on.passed)
+        self.assertIn("media verification ON", on.detail)
+        self.assertIn("SETUP/PLAY/TEARDOWN", on.detail)
+        self.assertIn("not decoded or kept", on.detail)
+
+    def test_media_verification_without_rtsp_fails_config(self):
+        path = self.project / "config" / "c.toml"
+        path.write_text("[cameras]\nrtsp_verify_media = true\n", encoding="utf-8")
+        results = {r.name: r for r in run_checks(path, self.project)}
+        self.assertFalse(results["config_valid"].passed)
 
     def test_basic_without_rtsp_fails_config(self):
         path = self.project / "config" / "c.toml"
@@ -113,6 +146,15 @@ class RtspRuntimeWiringTests(tr.RuntimeBase):
         rt.start()
         self.assertTrue(self.transport_of(rt)._allow_basic)
 
+    def test_verify_media_flag_reaches_the_transport(self):
+        for flag in (False, True):
+            with self.subTest(flag):
+                cfg = self.make_config(cameras={"allowed_networks": ["192.168.10.0/24"], "transport": "rtsp", "rtsp_verify_media": flag})
+                rt = self.runtime(cfg, transport=None)
+                rt.start()
+                self.assertEqual(self.transport_of(rt)._verify_media, flag)
+                rt.stop()
+
     def test_injected_transport_wins(self):
         injected = tr.FakeTransport()
         cfg = self.make_config(cameras={"allowed_networks": ["192.168.10.0/24"], "transport": "rtsp"})
@@ -122,8 +164,11 @@ class RtspRuntimeWiringTests(tr.RuntimeBase):
 
 
 class RtspStatusTests(uir.UiRuntimeBase):
-    def status_transport(self, transport):
-        cfg = self.make_config(cameras={"allowed_networks": ["192.168.10.0/24"], "transport": transport},
+    def status_transport(self, transport, verify_media=False):
+        cameras = {"allowed_networks": ["192.168.10.0/24"], "transport": transport}
+        if verify_media:
+            cameras["rtsp_verify_media"] = True
+        cfg = self.make_config(cameras=cameras,
                                ui={"enabled": True, "listen_port": self.ui_port})
         rt = self.runtime(cfg, transport=None)
         rt.start()
@@ -136,6 +181,7 @@ class RtspStatusTests(uir.UiRuntimeBase):
     def test_status_reports_the_probe_honestly(self):
         self.assertEqual(self.status_transport("tcp"), "tcp_reachability_only")
         self.assertEqual(self.status_transport("rtsp"), "rtsp_options_describe")
+        self.assertEqual(self.status_transport("rtsp", verify_media=True), "rtsp_media_verification")
 
 
 if __name__ == "__main__":
