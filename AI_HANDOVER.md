@@ -29,10 +29,13 @@ Also verified on `/usr/bin/python3.11` (Linux). On Windows (PowerShell), **run a
 - **Not verified:** DPAPI itself; NTFS junctions, ACLs and firewall scope; Python 3.11 on Windows; real CCTV hardware (untested); router, firewall and VLAN.
 - **Not authorised:** connecting to physical cameras, scanning, router or firewall changes, enabling internet connectivity, external services, notifications.
 
-## Phase 04 (branch `feature/offline-rtsp-adapter`, uncommitted until the owner reviews the diff)
-`rtsp.py` (`RtspTransport`, strict parser, Basic only and opt-in, no Digest, no SETUP/PLAY), `[cameras] transport` and `rtsp_allow_basic_auth`, doctor `camera_transport`, `tests/fake_rtsp_camera.py` (127.0.0.1 only, fake credentials only). New `rtsp_capable` stage, session state and connection status: SDP with video is NOT operational; health maps it to degraded/unverified. Do not make the RTSP transport return the verified stage, and do not add Digest, media methods or hostnames without owner approval. Do not relax `validate_ip_destination` to reach the fake camera; use the test-only redirect in `test_rtsp.py`. See `docs/RTSP_ADAPTER.md`.
+## Phase 05 (branch `feature/offline-rtsp-media-verification`, uncommitted until the owner reviews the diff)
+`rtsp.py` now also does SETUP/PLAY/TEARDOWN (RTP interleaved on TCP, no UDP) behind `[cameras] rtsp_verify_media` (default off): `RtpPacket`/`parse_rtp`, `H264FrameVerifier` (structural frame check, nothing decoded or kept), `parse_video_track`, `resolve_control` (same host only). `Stage.OK` from `verify_stream` is returned in exactly one place, after `verifier.feed()` succeeds; a test enforces that. `operational`/`online` need a valid frame; SDP-only is `rtsp_capable`. `RtspTransport.probe_only` lets the manager re-probe a verified camera (`_Session.reusable`). `AUTH_FAILED` from SETUP/PLAY is final. Fake camera in `tests/fake_rtsp_camera.py` (127.0.0.1 only, fake credentials, filler-byte frames). Do not add Digest, UDP, recording, frame storage or a decoder without owner approval, and do not relax `validate_ip_destination`. See `docs/RTSP_ADAPTER.md`.
 
-## Phase 03 (branch `claude/phase-03-local-ui`, uncommitted until the owner reviews the diff)
+## Phase 04 (merged, PR #3)
+`RtspTransport` OPTIONS/DESCRIBE probe, opt-in Basic auth, `rtsp_capable` status (D-044 to D-047).
+
+## Phase 03 (merged, PR #2)
 Local UI: `sessions.py` (in-memory `SessionStore`), `ui.py` (`UiApp`, `UiServer`, separate loopback listener reusing `ApiApp.route()`), `ui_static/` (HTML, CSS, plain JS), `[ui]` config, `ui_config` doctor check, `status:read` scope. Decisions D-039 to D-043; details in `docs/UI_DASHBOARD.md`. Do not loosen the token API's browser refusal. Never use `innerHTML` or web storage in `ui_static`. On Windows, drain small unread POST bodies before closing or the client sees a reset.
 Manual browser verification is partly done (results and pending items in `docs/UI_DASHBOARD.md` and `TEST_REGISTER.md`). Do not mark CSP/header, storage, live-revocation or UI-disabled browser checks as passed until the operator reports them. A temporary session value was once exposed in a screenshot and handled (revoked, stopped, removed); never record cookie, token or token-id values.
 

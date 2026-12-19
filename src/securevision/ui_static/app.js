@@ -82,7 +82,7 @@
     var rows = [
       ["Uptime", Math.floor((runtime.uptime_seconds || 0) / 60) + " min"],
       ["Cameras", String((data.cameras || {}).total === undefined ? "-" : data.cameras.total)],
-      ["Verified operational", String((data.cameras || {}).operational === undefined ? "-" : data.cameras.operational)],
+      ["Operational (valid frame received)", String((data.cameras || {}).operational === undefined ? "-" : data.cameras.operational)],
       ["Camera checks", String(data.transport || "-").replace(/_/g, " ")],
       ["Stored events", ev.count],
       ["Event integrity", String(ev.chain_mode || "-") + (verification.ok === true ? ", verified at start" : verification.ok === false ? ", VERIFICATION FAILED" : "")],
@@ -93,6 +93,14 @@
     box.replaceChildren(table(["Item", "Value"], rows));
   }
 
+  // What the health state means for the stream. "online" is only ever reported after a valid video frame was received.
+  function streamCheck(c) {
+    if (c.health === "online") { return "valid frame received"; }
+    if (c.failure_class === "unverified") { return "not verified (no frame)"; }
+    if (c.failure_class === "stream") { return "stream problem"; }
+    return "-";
+  }
+
   function renderCameras() {
     var box = $("cameras-body");
     if (!cameras.length) { box.replaceChildren(make("p", "No cameras are registered.", "muted")); return; }
@@ -100,9 +108,9 @@
       var link = make("button", c.camera_id, "link");
       link.type = "button";
       link.addEventListener("click", function () { selectedCamera = c.camera_id; loadHealth(); });
-      return [link, c.display_name, c.endpoint, badge(c.health), String(c.failure_class || "none").replace(/_/g, " "), c.last_checked_at];
+      return [link, c.display_name, c.endpoint, badge(c.health), streamCheck(c), String(c.failure_class || "none").replace(/_/g, " "), c.last_checked_at];
     });
-    box.replaceChildren(table(["ID", "Name", "Endpoint", "Health", "Failure", "Last checked"], rows));
+    box.replaceChildren(table(["ID", "Name", "Endpoint", "Health", "Stream check", "Failure", "Last checked"], rows));
   }
 
   function renderHealth(data) {

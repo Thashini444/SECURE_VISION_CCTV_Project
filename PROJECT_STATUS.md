@@ -7,11 +7,14 @@ Last updated: 2026-12-18 (Phase 02 — Secure Camera Connectivity, offline devel
 - `src/securevision/credentials.py` was previously excluded by the `credentials*` pattern in `.gitignore`. A narrow exception (`!src/securevision/credentials.py`) now tracks it. Other credential-named files stay ignored.
 - Verified in a **fresh clone** of the GitHub repository: the file exists, `securevision.credentials` imports, the full suite passes (218 tests, OK, 4 skipped), and a secret scan found only dummy test values and documentation comments.
 
-## Phase 04 Offline RTSP adapter and fake camera (branch `feature/offline-rtsp-adapter`, **uncommitted, awaiting review**)
-`RtspTransport` (OPTIONS and DESCRIBE read-only probe, opt-in Basic auth, no Digest, no SETUP/PLAY, no media) behind the existing `Transport` interface, off by default (`[cameras] transport`). Best result is `rtsp_capable` (SDP advertises video): health `degraded`/`unverified`, never `online`, and `operational` is reserved for a future SETUP/PLAY/frame-receive phase. Basic sends the password in clear over plain RTSP and is not production-ready. Tested only against a fake camera on 127.0.0.1. 513 tests on Python 3.13.15 and 3.14.7, `OK (skipped=7)`; doctor 13/13. Dashboard and login banners updated. See `docs/RTSP_ADAPTER.md`, D-044 to D-047.
+## Phase 05 Offline RTSP SETUP/PLAY and frame verification (branch `feature/offline-rtsp-media-verification`, **uncommitted, awaiting review**)
+With `[cameras] rtsp_verify_media = true` (default off, needs `transport = "rtsp"`) the probe runs SETUP/PLAY/TEARDOWN over interleaved TCP and a camera becomes `operational` / `online` only after one structurally valid H.264 frame; SDP-only results stay `rtsp_capable`. An operational camera is now re-probed each poll. The dashboard shows a Stream check column and honest banners. Fake camera only: 561 tests on Python 3.13.15 and 3.14.7, `OK (skipped=7)`; doctor 13/13. Frames are not decoded; nothing is verified on real hardware; Basic is cleartext and Digest is not implemented. See `docs/RTSP_ADAPTER.md`, D-048 to D-050.
 
-## Phase 03 Local login page and read-only dashboard (branch `claude/phase-03-local-ui`, **uncommitted, awaiting review**)
-Optional loopback UI on port 8444, disabled by default (`[ui] enabled`). Sign-in with an existing API token, in-memory sessions (15 min idle, 8 h absolute), read-only dashboard, strict CSP. See `docs/UI_DASHBOARD.md` and D-039 to D-043. 449 tests on Python 3.13.15 and 3.14.7, `OK (skipped=7)`; doctor 12/12. Manual Windows browser check done on 2026-12-18: login, dashboard, logout, generic error, and cookie flags (`HttpOnly`, `SameSite=Strict`, `Path=/`) PASS. Still pending: CSP and security headers in the browser, storage contents confirmation, live revocation and UI-disabled in a browser. Real 15-minute and 8-hour expiry are unit-test only. One security-handling incident (screenshot exposed a temporary session value; token revoked, runtime stopped, test data removed; see `docs/UI_DASHBOARD.md`). No TLS; not production authentication.
+## Phase 04 Offline RTSP adapter and fake camera (merged, PR #3)
+`RtspTransport` (OPTIONS/DESCRIBE probe, opt-in Basic auth, no Digest) behind the existing `Transport` interface; best result `rtsp_capable`. D-044 to D-047.
+
+## Phase 03 Local login page and read-only dashboard (merged, PR #2)
+Optional loopback UI on port 8444, disabled by default (`[ui] enabled`). See `docs/UI_DASHBOARD.md` and D-039 to D-043.
 
 ## Phase 02B Integrated Runtime (branch `claude/phase-02b-runtime`, **uncommitted, awaiting review**)
 Built on the `430ee15` baseline. `main` is unchanged.

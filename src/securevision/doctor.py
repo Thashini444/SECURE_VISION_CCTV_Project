@@ -106,11 +106,13 @@ def _check_camera_transport(config: AppConfig) -> CheckResult:
     cams = config.cameras
     if cams.transport != "rtsp":
         return CheckResult("camera_transport", True, "TCP reachability only; the RTSP probe is disabled (default)")
+    media = ("media verification ON: SETUP/PLAY/TEARDOWN, one valid H.264 frame required for operational (frames are not decoded or kept)"
+             if cams.rtsp_verify_media else "media verification off: best result is rtsp_capable, never operational")
     if cams.rtsp_allow_basic_auth:
         auth = "Basic auth ENABLED (password sent Base64-encoded in clear over plain RTSP; isolated private VLAN only; Digest not implemented)"
     else:
         auth = "Basic auth off (a camera that requires credentials is reported TCP-reachable only); Digest not implemented"
-    return CheckResult("camera_transport", True, f"RTSP OPTIONS/DESCRIBE probe; no SETUP/PLAY, no media; {auth}; "
+    return CheckResult("camera_transport", True, f"RTSP OPTIONS/DESCRIBE probe; {media}; {auth}; "
                        f"destinations restricted to {len(cams.allowed_networks)} private network(s)")
 
 

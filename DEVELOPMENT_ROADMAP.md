@@ -18,7 +18,7 @@ Delivered offline (218 tests):
 - Phase 02 security review and verification checklist.
 
 Not delivered (carried forward):
-- Real RTSP and ONVIF client. Phase 04 adds an offline RTSP OPTIONS/DESCRIBE probe (best result `rtsp_capable`, tested only against a fake camera); SETUP/PLAY, frame reception, Digest authentication, ONVIF and real-hardware verification remain undone, so nothing can be `operational`.
+- Real RTSP and ONVIF client. Phases 04-05 add an offline RTSP probe (OPTIONS/DESCRIBE, then opt-in SETUP/PLAY and one structurally valid H.264 frame before `operational`), tested only against a fake camera. Digest authentication, UDP/RTCP, frame decoding, ONVIF, TLS and real-hardware verification remain undone.
 - Wiring of monitor, events and API into the CLI or configuration. Health persistence.
 - Production authentication, TLS, rate limiting (SR-14).
 

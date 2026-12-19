@@ -75,6 +75,8 @@ class CameraPolicyConfig:
     transport: str = "tcp"
     # Only with transport = "rtsp". Basic sends the password Base64-encoded in clear over plain RTSP. Digest is not implemented.
     rtsp_allow_basic_auth: bool = False
+    # Only with transport = "rtsp". Adds SETUP/PLAY/TEARDOWN and requires one valid video frame before a camera can be OPERATIONAL.
+    rtsp_verify_media: bool = False
 
 
 @dataclass(frozen=True)
@@ -153,6 +155,7 @@ _KNOWN_KEYS = {
         "operation_timeout_seconds",
         "transport",
         "rtsp_allow_basic_auth",
+        "rtsp_verify_media",
     },
     "health": {"offline_after_failures", "event_cooldown_seconds", "poll_interval_seconds"},
     "database": {"path", "event_integrity", "hmac_key_path"},
@@ -282,6 +285,11 @@ def _validate_camera_policy(raw: Mapping[str, Any]) -> CameraPolicyConfig:
         raise ConfigError("cameras.rtsp_allow_basic_auth must be true or false.")
     if basic and transport != "rtsp":
         raise ConfigError('cameras.rtsp_allow_basic_auth requires cameras.transport = "rtsp".')
+    verify_media = raw.get("rtsp_verify_media", False)
+    if not isinstance(verify_media, bool):
+        raise ConfigError("cameras.rtsp_verify_media must be true or false.")
+    if verify_media and transport != "rtsp":
+        raise ConfigError('cameras.rtsp_verify_media requires cameras.transport = "rtsp".')
     return CameraPolicyConfig(
         allowed_networks=_validate_allowed_networks(raw.get("allowed_networks", [])),
         registry_path=Path(str(raw.get("registry_path", "data/cameras.json"))),
@@ -293,6 +301,7 @@ def _validate_camera_policy(raw: Mapping[str, Any]) -> CameraPolicyConfig:
         operation_timeout_seconds=number("operation_timeout_seconds", 30.0, 1.0, 120.0),
         transport=transport,
         rtsp_allow_basic_auth=basic,
+        rtsp_verify_media=verify_media,
     )
 
 
