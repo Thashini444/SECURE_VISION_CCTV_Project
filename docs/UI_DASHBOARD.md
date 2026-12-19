@@ -23,7 +23,7 @@ There is no `listen_host` setting. The UI always binds to loopback, and the runt
 
 - Local only: loopback, this computer.
 - No TLS. Any local process can reach the port.
-- Camera status means TCP reachability only. No video, RTSP or ONVIF.
+- Camera checks are TCP reachability only by default; the optional RTSP probe asks for OPTIONS and DESCRIBE and receives no video. No camera is verified operational.
 - No camera has been verified as operational.
 
 ## Sign-in model
@@ -63,7 +63,7 @@ The existing API on port 8443 is unchanged and still refuses every browser reque
 - A same-user process can still read the DPAPI key and the database.
 - A token pasted into the page is visible to anything that can read the browser's memory or the clipboard.
 - Session ids are not bound to a browser or process.
-- Camera health is TCP reachability only. Nothing here proves a camera works.
+- Camera health is TCP reachability, or with the optional RTSP probe `rtsp_capable` (SDP advertises video, no media received). Nothing here proves a camera works.
 - Not production authentication.
 
 ## Manual browser verification (2026-12-18, Windows 11, performed by the operator)

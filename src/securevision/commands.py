@@ -200,7 +200,10 @@ def cmd_status(ctx: Context) -> int:
             ctx.say("Event chain: not verified by 'status'; run 'events verify'.")
         finally:
             db.close()
-    ctx.say("Camera connectivity: TCP reachability only; RTSP/ONVIF are not implemented, so no camera is reported operational.")
+    if config.cameras.transport == "rtsp":
+        ctx.say("Camera connectivity: TCP plus an RTSP OPTIONS/DESCRIBE probe (best result 'rtsp_capable'); no media is received, ONVIF is not implemented, so no camera is reported operational.")
+    else:
+        ctx.say("Camera connectivity: TCP reachability only; RTSP/ONVIF are not implemented, so no camera is reported operational.")
     ctx.say("API authentication: database tokens over loopback HTTP without TLS; not production authentication.")
     ctx.say(f"UI setting: {'enabled' if config.ui.enabled else 'disabled'} (port {config.ui.listen_port}; set [ui] enabled = true to turn it on).")
     return EXIT_OK if status.state == "running" else EXIT_NOT_RUNNING

@@ -50,6 +50,7 @@ class NotificationConfig:
 # Only production providers are selectable from configuration. The in-memory mock provider
 # exists for tests and is injected explicitly in code; it is deliberately NOT listed here.
 CREDENTIAL_PROVIDERS = ("dpapi",)
+CAMERA_TRANSPORTS = ("tcp", "rtsp")
 
 
 @dataclass(frozen=True)
@@ -70,6 +71,10 @@ class CameraPolicyConfig:
     backoff_max_seconds: float = 8.0
     # Total wall-clock budget for one connection attempt, measured with a monotonic clock.
     operation_timeout_seconds: float = 30.0
+    # "tcp": TCP reachability only (default). "rtsp": additionally probe RTSP OPTIONS and DESCRIBE (no media).
+    transport: str = "tcp"
+    # Only with transport = "rtsp". Basic sends the password Base64-encoded in clear over plain RTSP. Digest is not implemented.
+    rtsp_allow_basic_auth: bool = False
 
 
 @dataclass(frozen=True)
@@ -146,6 +151,8 @@ _KNOWN_KEYS = {
         "backoff_base_seconds",
         "backoff_max_seconds",
         "operation_timeout_seconds",
+        "transport",
+        "rtsp_allow_basic_auth",
     },
     "health": {"offline_after_failures", "event_cooldown_seconds", "poll_interval_seconds"},
     "database": {"path", "event_integrity", "hmac_key_path"},
@@ -267,6 +274,14 @@ def _validate_camera_policy(raw: Mapping[str, Any]) -> CameraPolicyConfig:
         raise ConfigError("cameras.max_attempts must be an integer from 1 to 5.")
     base = number("backoff_base_seconds", 0.5, 0.1, 10.0)
     cap = number("backoff_max_seconds", 8.0, base, 60.0)
+    transport = raw.get("transport", "tcp")
+    if transport not in CAMERA_TRANSPORTS:
+        raise ConfigError(f"cameras.transport must be one of {CAMERA_TRANSPORTS}.")
+    basic = raw.get("rtsp_allow_basic_auth", False)
+    if not isinstance(basic, bool):
+        raise ConfigError("cameras.rtsp_allow_basic_auth must be true or false.")
+    if basic and transport != "rtsp":
+        raise ConfigError('cameras.rtsp_allow_basic_auth requires cameras.transport = "rtsp".')
     return CameraPolicyConfig(
         allowed_networks=_validate_allowed_networks(raw.get("allowed_networks", [])),
         registry_path=Path(str(raw.get("registry_path", "data/cameras.json"))),
@@ -276,6 +291,8 @@ def _validate_camera_policy(raw: Mapping[str, Any]) -> CameraPolicyConfig:
         backoff_base_seconds=base,
         backoff_max_seconds=cap,
         operation_timeout_seconds=number("operation_timeout_seconds", 30.0, 1.0, 120.0),
+        transport=transport,
+        rtsp_allow_basic_auth=basic,
     )
 
 

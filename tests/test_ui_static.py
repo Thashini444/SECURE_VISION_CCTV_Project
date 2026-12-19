@@ -108,6 +108,13 @@ class StaticAssetTests(unittest.TestCase):
             for phrase in ("local only", "loopback", "without tls", "tcp reachability only", "no camera is verified operational", "read-only"):
                 self.assertIn(phrase, content, f"{name}: {phrase}")
 
+    def test_banner_describes_the_optional_rtsp_probe_honestly(self):
+        for name in ("login.html", "dashboard.html"):
+            content = " ".join(text(STATIC / name).split()).lower()
+            for phrase in ("optional rtsp probe", "receives no video", "no camera is verified operational"):
+                self.assertIn(phrase, content, f"{name}: {phrase}")
+            self.assertNotIn("is operational", content.replace("verified operational", ""))
+
     def test_background_refresh_does_not_extend_idle_time(self):
         app = text(STATIC / "app.js")
         self.assertEqual(app.count('"X-SV-Activity"'), 1)
